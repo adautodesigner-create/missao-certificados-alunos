@@ -134,12 +134,20 @@ button.cp { background:var(--verde); color:#fff; border:0; padding:9px 14px; bor
 footer { text-align:center; color:#889; font-size:.8rem; padding:20px 16px 40px; }
 footer button { background:none; border:1px solid #ccd; color:#778; border-radius:6px; padding:4px 10px; cursor:pointer; font-size:.78rem; margin-top:8px; font-family:inherit; }
 
+.senha { background:#1d2430; color:#ffd95a; border-radius:12px; padding:10px 14px; margin:12px auto; max-width:340px; text-align:center; }
+.senha small { display:block; color:#dfe6ee; font-size:.8rem; }
+.senha b { display:block; font-family:Consolas, "Courier New", monospace; font-size:1.8rem; letter-spacing:.14em; margin:2px 0; }
+.ld { text-align:left; margin-top:10px; border-top:1px solid var(--borda); padding-top:10px; }
+.ld label { font-size:.85rem; font-weight:700; display:block; margin-top:6px; }
+.ld .inp { width:100%; min-width:0; }
+.ld .inp.cod { font-family:Consolas, monospace; text-transform:uppercase; letter-spacing:.1em; font-size:1.1rem; }
+.map button.key { background:var(--ouro); color:#1d2430; font-weight:700; }
 /* toast, modal, confete */
 #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(120px); background:#1d2430; color:#fff; padding:10px 18px; border-radius:24px; font-weight:700; transition:transform .3s ease; z-index:50; max-width:90vw; text-align:center; }
 #toast.on { transform:translateX(-50%) translateY(0); }
 #modal { position:fixed; inset:0; background:rgba(10,20,35,.55); display:flex; align-items:center; justify-content:center; z-index:60; padding:16px; }
 #modal[hidden] { display:none; }
-#modal .mbox { background:#fff; border-radius:16px; max-width:420px; width:100%; padding:24px 20px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.3); animation:pop .35s ease; }
+#modal .mbox { background:#fff; border-radius:16px; max-width:420px; width:100%; max-height:92vh; overflow-y:auto; padding:24px 20px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.3); animation:pop .35s ease; }
 #modal .medal { font-size:4rem; line-height:1.1; }
 @keyframes pop { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
 .confetti { position:fixed; top:-30px; z-index:70; pointer-events:none; font-size:1.3rem; animation:fall linear forwards; }
@@ -529,7 +537,99 @@ function xp() {
   for (var k in S.done) t += S.done[k].xp;
   for (var c in S.checks) if (S.checks[c]) t += XP_CHECK;
   for (var m in S.medals) if (S.medals[m]) t += XP_FASE;
-  return t;
+  return t + (S.xpAjuste || 0);
+}
+
+/* ============ SENHA (estilo jogos antigos) ============
+   8 caracteres guardam: fases concluídas, chefão, XP e uma marca do nome do aluno. */
+var ALF = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+var ORDEM = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'];
+var CHAVE = [11, 3, 27, 18, 6, 29, 14, 21], CHAVE2 = [19, 8, 30, 5, 24, 13, 2, 16];
+function hnum(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function nomeChave(n) { return strip(n || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function fasesSeguidas() { var n = 0; while (n < ORDEM.length && faseDone(byId(ORDEM[n]))) n++; return n; }
+function xpCheckpoint(n, boss) {
+  var t = S.xpAjuste || 0, lista = ORDEM.slice(0, n);
+  if (boss) lista.push('boss');
+  lista.forEach(function (id) {
+    var f = byId(id);
+    inter(f).forEach(function (i) { t += i.q ? (S.done[i.q.id] ? S.done[i.q.id].xp : 0) : (S.checks[i.c.id] ? XP_CHECK : 0); });
+    if (S.medals[id]) t += XP_FASE;
+  });
+  return Math.max(0, Math.min(1023, t));
+}
+function gerarSenha(nome, n, boss, x) {
+  var payload = ((16 + n) * 2 + (boss ? 1 : 0)) * 1024 + x;
+  var nh = hnum(nomeChave(nome)) % 1024;
+  var chk = hnum('mc|' + payload + '|' + nh) % 8192;
+  var v = (payload * 1024 + nh) * 8192 + chk, d = [], e = [], prev = 7, i;
+  for (i = 0; i < 8; i++) { d.unshift(v % 32); v = Math.floor(v / 32); }
+  for (i = 0; i < 8; i++) { prev = (d[i] + CHAVE[i] + prev) % 32; e.push(prev); }
+  for (i = 7, prev = 23; i >= 0; i--) { e[i] = (e[i] + CHAVE2[i] + prev) % 32; prev = e[i]; }
+  e = e.map(function (c) { return ALF[c]; });
+  return e.slice(0, 4).join('') + '-' + e.slice(4).join('');
+}
+function lerSenha(nome, txt) {
+  var s = String(txt).toUpperCase().replace(/[\s\-]/g, ''), d = [], prev = 7, i;
+  if (!nomeChave(nome)) return { erro:'Escreva seu nome primeiro.' };
+  if (s.length !== 8) return { erro:'A senha tem 8 letras e números (exemplo: K7PM-QX3R). Você digitou ' + s.length + '.' };
+  var f = [];
+  for (i = 0; i < 8; i++) {
+    var c = ALF.indexOf(s[i]);
+    if (c < 0) return { erro:'O caractere “' + esc(s[i]) + '” não existe nas senhas: elas não usam as letras O e I nem os números 0 e 1. Confira o que você anotou.' };
+    f.push(c);
+  }
+  var e = [];
+  for (i = 7; i >= 0; i--) e[i] = ((f[i] - CHAVE2[i] - (i === 7 ? 23 : f[i + 1])) % 32 + 64) % 32;
+  for (i = 0; i < 8; i++) { d.push(((e[i] - CHAVE[i] - prev) % 32 + 64) % 32); prev = e[i]; }
+  var v = 0; for (i = 0; i < 8; i++) v = v * 32 + d[i];
+  var chk = v % 8192; v = Math.floor(v / 8192);
+  var nh = v % 1024, payload = Math.floor(v / 1024);
+  if (hnum('mc|' + payload + '|' + nh) % 8192 !== chk) return { erro:'Senha inválida. Confira letra por letra o que você anotou.' };
+  if (hnum(nomeChave(nome)) % 1024 !== nh) return { erro:'Essa senha não combina com esse nome. Escreva seu nome exatamente como na primeira vez.' };
+  var x = payload % 1024; payload = Math.floor(payload / 1024);
+  var boss = payload % 2; payload = Math.floor(payload / 2);
+  var n = payload % 16, ver = Math.floor(payload / 16);
+  if (ver !== 1 || n < 1 || n > 8 || (boss && n < 8)) return { erro:'Senha inválida.' };
+  return { n:n, boss:!!boss, xp:x };
+}
+function senhaAtual() {
+  var n = fasesSeguidas(); if (!n) return null;
+  var boss = n === 8 && faseDone(byId('boss'));
+  return gerarSenha(S.name, n, boss, xpCheckpoint(n, boss));
+}
+function restaurar(nome, r) {
+  S = novo(); S.name = nome; S.started = true; S.xpAjuste = 0;
+  var lista = ORDEM.slice(0, r.n); if (r.boss) lista.push('boss');
+  lista.forEach(function (id) {
+    inter(byId(id)).forEach(function (i) { if (i.q) S.done[i.q.id] = { xp:XP_Q, ans:'', rec:true }; else S.checks[i.c.id] = true; });
+    S.medals[id] = true;
+  });
+  S.xpAjuste = r.xp - xpCheckpoint(r.n, r.boss);
+  S.cur = r.n >= 8 ? 'fim' : ORDEM[r.n];
+  save();
+}
+function caixaSenha(sen) {
+  return sen ? '<div class="senha"><small>🔑 Sua senha</small><b>' + sen + '</b><small>Anote no caderno junto com seu nome! Com eles você continua de onde parou em qualquer computador.</small></div>' : '';
+}
+function abrirSenha() {
+  var sen = S.started ? senhaAtual() : null, mb = document.getElementById('mbox');
+  mb.innerHTML = '<div class="medal">🔑</div><h2 style="margin:.2em 0">Senha</h2>' +
+    (S.started ? (sen ? '<p>Senha de <b>' + esc(S.name || 'Jogador(a)') + '</b>, até a última fase concluída:</p>' + caixaSenha(sen) + '<p style="font-size:.85rem;color:#5a6472">A senha guarda as fases <b>completas</b>. Se você parar no meio de uma fase, vai recomeçar aquela fase.</p>'
+                       : '<p>Você ganha sua primeira senha ao concluir a <b>Fase 1</b>.</p>') : '') +
+    '<div class="ld"><b>Continuar com uma senha</b>' + (S.started ? '<br><small style="color:#8e1c1c">Isso troca o progresso deste computador pelo da senha.</small>' : '') +
+    '<label for="ld-nome">Seu nome (igual ao da primeira vez)</label><input id="ld-nome" class="inp" maxlength="60" value="' + esc(S.name) + '" autocomplete="off">' +
+    '<label for="ld-senha">Senha</label><input id="ld-senha" class="inp cod" maxlength="12" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+    '<div class="fb" id="ld-fb"></div><p style="text-align:center;margin:10px 0 0"><button class="btn" data-load>▶ Continuar</button> <button class="btn sec" data-close>Fechar</button></p></div>';
+  document.getElementById('modal').hidden = false;
+  document.getElementById(S.name ? 'ld-senha' : 'ld-nome').focus();
+}
+function carregarSenha() {
+  var nome = document.getElementById('ld-nome').value.trim(), sen = document.getElementById('ld-senha').value, fb = document.getElementById('ld-fb');
+  var r = lerSenha(nome, sen);
+  if (r.erro) { fb.className = 'fb bad'; fb.innerHTML = '❌ ' + r.erro; return; }
+  restaurar(nome, r); fecharModal(); render(); window.scrollTo(0, 0);
+  toast('🔑 Progresso recuperado! ' + r.n + (r.n > 1 ? ' fases concluídas' : ' fase concluída'));
 }
 var NIVEIS = [[0, 'Estagiário(a)', '🧑‍💻'], [.12, 'Auxiliar de Secretaria', '📎'], [.3, 'Assistente', '🗂️'], [.5, 'Analista', '📊'], [.7, 'Especialista', '🚀'], [.9, 'Mestre da Mala Direta', '🏆']];
 function nivel(x) { var r = 0; for (var i = 0; i < NIVEIS.length; i++) if (x >= Math.round(NIVEIS[i][0] * MAXXP)) r = i; return r; }
@@ -654,7 +754,7 @@ function hud() {
   map.innerHTML = FASES.map(function (f) {
     var u = unlocked(f), d = faseDone(f), cls = (S.cur === f.id && S.started ? 'cur ' : '') + (d ? 'done ' : '') + (u ? '' : 'lock');
     return '<button class="' + cls + '" data-f="' + f.id + '"' + (u ? '' : ' aria-disabled="true" title="Complete a fase anterior"') + '>' + (u ? (d ? '✅' : f.icon) : '🔒') + ' ' + f.curto + '</button>';
-  }).join('');
+  }).join('') + '<button class="key" data-key>🔑 Senha</button>';
   map.style.display = S.started ? '' : 'none';
   var cur = map.querySelector('.cur'); if (cur && cur.scrollIntoView) { var l = cur.offsetLeft - map.clientWidth / 2 + cur.clientWidth / 2; map.scrollLeft = l; }
 }
@@ -662,7 +762,7 @@ function hud() {
 function renderQ(q) {
   var d = S.done[q.id], k = KEY[q.id] || {};
   if (d) {
-    var ans = q.k === 'choice' ? esc(q.opts[+d.ans]) : '<code>' + esc(d.ans) + '</code>';
+    var ans = d.rec ? '<i>recuperada pela senha</i>' : q.k === 'choice' ? esc(q.opts[+d.ans]) : '<code>' + esc(d.ans) + '</code>';
     return '<div class="q solved" id="q-' + q.id + '"><div class="qh"><span class="tag">' + q.tag + '</span><span class="pts">+' + d.xp + ' XP</span></div><div class="qp">' + q.p + '</div><div class="ans">✅ Sua resposta: ' + ans + '</div>' + (k.ok ? '<div class="why">' + k.ok + '</div>' : '') + '</div>';
   }
   var nh = S.hints[q.id] || 0, hs = q.hints || [];
@@ -691,11 +791,13 @@ function renderC(c) {
 function renderStart() {
   stage.innerHTML = '<div class="start"><div class="hero">🎓📊🎨📝</div><h1>Missão Certificados</h1><p style="max-width:640px;margin:auto">Informática Básica · Secretaria de Cultura do Eusébio · Prof. Adauto</p></div>' +
     '<div class="story">📣 O semestre está acabando e a Secretaria de Cultura precisa entregar os <b>certificados de conclusão</b> dos cursos livres. Você foi chamado(a) para automatizar o trabalho: montar a base de dados no <b>Excel</b>, criar a arte no <b>Canva</b> e gerar todos os certificados de uma vez no <b>Word</b>, com a <b>mala direta</b>.</div>' +
-    '<div class="rules box"><b>🎮 Como funciona</b><ul><li>A missão tem <b>8 fases</b> e um <b>chefão</b> bônus. Cada fase libera a próxima.</li><li>Dentro da fase, cada desafio só aparece quando você <b>acerta o anterior</b>. Vá reunindo respostas!</li><li>Nas primeiras fases, cada exercício começa com um <b>exemplo resolvido (A)</b>. Depois você resolve o <b>B</b> e o <b>C</b>. Nas <b>🎯 missões</b> você aplica tudo na sua planilha, por conta própria.</li><li>Cada acerto vale <b>' + XP_Q + ' XP</b>. Se pedir uma <b>dica 💡</b>, a questão vale <b>' + XP_HINT + ' XP</b>. Errar não tira pontos: tente de novo!</li><li>Ao terminar uma fase, você ganha uma <b>medalha</b> e +' + XP_FASE + ' XP.</li></ul></div>' +
-    '<div class="start"><label for="nome"><b>Como seu nome vai aparecer no certificado de conquista?</b></label><br><input id="nome" class="inp" style="margin:10px 0" maxlength="60" placeholder="Seu nome" value="' + esc(S.name) + '"><br><button class="btn big" id="go">▶ Começar a missão</button></div>';
+    '<div class="rules box"><b>🎮 Como funciona</b><ul><li>A missão tem <b>8 fases</b> e um <b>chefão</b> bônus. Cada fase libera a próxima.</li><li>Dentro da fase, cada desafio só aparece quando você <b>acerta o anterior</b>. Vá reunindo respostas!</li><li>Nas primeiras fases, cada exercício começa com um <b>exemplo resolvido (A)</b>. Depois você resolve o <b>B</b> e o <b>C</b>. Nas <b>🎯 missões</b> você aplica tudo na sua planilha, por conta própria.</li><li>Cada acerto vale <b>' + XP_Q + ' XP</b>. Se pedir uma <b>dica 💡</b>, a questão vale <b>' + XP_HINT + ' XP</b>. Errar não tira pontos: tente de novo!</li><li>Ao terminar uma fase, você ganha uma <b>medalha</b>, +' + XP_FASE + ' XP e uma <b>senha 🔑</b>. Anote no caderno: com seu nome e a senha, você continua em qualquer computador.</li></ul></div>' +
+    '<div class="start"><label for="nome"><b>Como seu nome vai aparecer no certificado de conquista?</b></label><br><input id="nome" class="inp" style="margin:10px 0" maxlength="60" placeholder="Seu nome" value="' + esc(S.name) + '"><br><button class="btn big" id="go">▶ Começar a missão</button>' +
+    '<p style="margin-top:22px">🔑 Já começou em outro computador? <button class="btn sec" id="tenho">Tenho uma senha</button></p></div>';
   var nome = document.getElementById('nome');
   function go() { S.name = nome.value.trim(); S.started = true; save(); render(); window.scrollTo(0, 0); }
   document.getElementById('go').onclick = go;
+  document.getElementById('tenho').onclick = function () { S.name = nome.value.trim(); abrirSenha(); };
   nome.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
 }
 
@@ -704,6 +806,7 @@ function renderFim() {
   var med = FASES.filter(function (f) { return f.badge; }).map(function (f) { return '<span class="badge' + (faseDone(f) ? '' : ' off') + '">' + f.icon + ' ' + f.badge + '</span>'; }).join('');
   stage.innerHTML = '<div class="fase-head"><div class="ico">🏆</div><div><div class="kicker">Missão cumprida</div><h1>Parabéns' + (S.name ? ', ' + esc(S.name.split(' ')[0]) : '') + '!</h1><p>Você automatizou os certificados da turma inteira.</p></div></div>' +
     '<div class="trophy"><div style="font-size:2.6rem">🏆</div><h2>CERTIFICADO DE CONQUISTA</h2><p>Certificamos que</p><div class="nm">' + esc(S.name || 'Jogador(a)') + '</div><p>completou a <b>Missão Certificados</b> de Excel, Canva e Word, alcançando <b>' + x + ' XP</b> e o nível <b>' + NIVEIS[nv][1] + '</b>.</p><div class="badges">' + med + '</div><p style="font-size:.9rem">Eusébio (CE), ' + data + '.</p></div>' +
+    '<div class="noprint">' + caixaSenha(senhaAtual()) + '</div>' +
     '<p class="noprint" style="text-align:center"><button class="btn" onclick="window.print()">🖨️ Imprimir ou salvar em PDF</button>' + (faseDone(byId('boss')) ? '' : ' <button class="btn sec" data-goto="boss">👑 Enfrentar o chefão</button>') + '</p>' +
     '<h2>📦 O que entregar</h2><ul class="check"><li><code>Certificados_SeuNome.xlsx</code> com as abas Base, Cursos e Resumo</li><li><code>fundo_certificado.png</code> (arte do Canva)</li><li><code>Modelo_Certificado.docx</code> (com os campos de mesclagem)</li><li><code>Certificados_Turma.pdf</code> (os certificados gerados)</li><li>Chefão: <code>Declaracoes.pdf</code></li><li>A imagem ou o PDF deste certificado de conquista</li></ul>' +
     '<h2>📋 Como será avaliado</h2><div class="cards"><div class="card"><h4>Excel (4 pts)</h4>PROCV, média, frequência, SE/E corretos; colunas de texto funcionando; Resumo com fórmulas.</div><div class="card"><h4>Canva (2 pts)</h4>Tamanho A4 deitado, arte limpa, espaço central livre, PNG em boa qualidade.</div><div class="card"><h4>Word (4 pts)</h4>Fundo bem posicionado, todos os campos inseridos, filtro de aprovados, PDF final sem erros.</div></div>';
@@ -721,7 +824,7 @@ function renderFase(f) {
   if (bloq && falta) h += '<div class="locked">🔒 Ainda faltam <b>' + falta + '</b> ' + (falta > 1 ? 'etapas' : 'etapa') + ' nesta fase.<br>Resolva a de cima para liberar a próxima.</div>';
   if (!bloq) {
     var prox = proxima(f);
-    h += '<div class="endcard"><div class="medal">' + f.icon + '</div><b>Fase concluída!</b> Medalha: <b>' + f.badge + '</b>' + (prox ? '<p><button class="btn big" data-goto="' + prox.id + '">' + prox.icon + ' Ir para: ' + prox.nome + ' →</button></p>' : '') + '</div>';
+    h += '<div class="endcard"><div class="medal">' + f.icon + '</div><b>Fase concluída!</b> Medalha: <b>' + f.badge + '</b>' + caixaSenha(senhaAtual()) + (prox ? '<p><button class="btn big" data-goto="' + prox.id + '">' + prox.icon + ' Ir para: ' + prox.nome + ' →</button></p>' : '') + '</div>';
   }
   stage.innerHTML = h;
 }
@@ -752,10 +855,11 @@ function focoProximo() {
 function concluiuFase(f) {
   if (faseDone(f) && !S.medals[f.id]) {
     S.medals[f.id] = true; save();
+    render();
     confete();
     var prox = proxima(f);
     var mb = document.getElementById('mbox');
-    mb.innerHTML = '<div class="medal">' + f.icon + '</div><h2 style="margin:.2em 0">Fase concluída!</h2><p>Você ganhou a medalha<br><b style="font-size:1.15rem">' + f.badge + '</b><br>e mais <b>+' + XP_FASE + ' XP</b> de bônus.</p>' +
+    mb.innerHTML = '<div class="medal">' + f.icon + '</div><h2 style="margin:.2em 0">Fase concluída!</h2><p>Você ganhou a medalha<br><b style="font-size:1.15rem">' + f.badge + '</b><br>e mais <b>+' + XP_FASE + ' XP</b> de bônus.</p>' + caixaSenha(senhaAtual()) +
       (prox ? '<button class="btn big" data-goto="' + prox.id + '">' + prox.icon + ' ' + prox.nome + ' →</button><br>' : '') + '<button class="btn sec" style="margin-top:8px" data-close>Ficar nesta fase</button>';
     document.getElementById('modal').hidden = false;
     var b = mb.querySelector('.btn'); if (b) b.focus();
@@ -826,12 +930,14 @@ function enviar(card, q) {
   else { S.tries[q.id] = (S.tries[q.id] || 0) + 1; save(); errou(card, r.m + (S.tries[q.id] >= 3 && !(S.hints[q.id] >= (q.hints || []).length) && (q.hints || []).length ? '<br><small>Já foram ' + S.tries[q.id] + ' tentativas. Que tal uma dica? 💡</small>' : '')); inp.select(); }
 }
 
-document.getElementById('map').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) irPara(b.dataset.f); });
+document.getElementById('map').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-key')) abrirSenha(); else irPara(b.dataset.f); });
 document.getElementById('modal').addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (e.target.id === 'modal' || (b && b.hasAttribute('data-close'))) { fecharModal(); focoProximo(); return; }
+  if (b && b.hasAttribute('data-load')) { carregarSenha(); return; }
   if (b && b.dataset.goto) { fecharModal(); irPara(b.dataset.goto); }
 });
+document.getElementById('modal').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id && e.target.id.indexOf('ld-') === 0) { e.preventDefault(); carregarSenha(); } });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('modal').hidden) fecharModal(); });
 document.getElementById('reset').onclick = function () {
   if (confirm('Apagar todo o seu progresso e recomeçar do zero?')) { S = novo(); save(); render(); window.scrollTo(0, 0); }
