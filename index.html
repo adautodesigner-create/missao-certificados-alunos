@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missão Certificados</title>
+<meta name="description" content="Atividade gamificada: certificados de conclusão com Excel, Canva e Word (mala direta).">
+<style>
+:root {
+  --azul:#1f4e79; --azul2:#2b6ca3; --azul-cl:#e3edf7; --verde:#2e7d32; --verde-cl:#e8f5e9;
+  --verm:#c62828; --verm-cl:#fdecea; --lar:#d9822b; --lar-cl:#fdf3e8; --ouro:#f2b705;
+  --cinza:#f4f6f8; --borda:#d6dbe0; --tx:#1d2430; --tx2:#5a6472; --bg:#ffffff;
+  color-scheme: light;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; font-family:"Segoe UI", Roboto, Arial, sans-serif; color:var(--tx); background:var(--bg); line-height:1.55; font-size:16px; }
+.wrap { max-width:940px; margin:auto; padding:0 16px; }
+code { background:#eef1f5; padding:1px 5px; border-radius:4px; font-size:.9em; font-family:Consolas, "Courier New", monospace; }
+code.f { display:inline-block; background:#fffbe6; border:1px solid #f0e2a0; padding:3px 8px; margin:2px 0; white-space:pre-wrap; word-break:break-word; }
+code.big { font-size:1.05rem; padding:8px 12px; }
+h1 { font-size:1.6rem; line-height:1.2; margin:.4em 0 .2em; color:var(--azul); }
+h2 { color:var(--azul); margin:1.6em 0 .4em; font-size:1.25rem; }
+h3 { margin:1.4em 0 .3em; font-size:1.08rem; }
+ol li, ul li { margin:.3em 0; }
+
+/* HUD */
+header.top { position:sticky; top:0; z-index:20; background:linear-gradient(135deg,var(--azul),var(--azul2)); color:#fff; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+.hud { display:flex; align-items:center; gap:14px; padding-top:10px; padding-bottom:8px; flex-wrap:wrap; }
+.who { display:flex; align-items:center; gap:8px; min-width:0; }
+.who .av { font-size:1.8rem; line-height:1; }
+.who b { display:block; font-size:.98rem; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.who small { opacity:.9; font-size:.8rem; }
+.xpbox { flex:1; min-width:170px; }
+.xpline { display:flex; justify-content:space-between; font-size:.8rem; opacity:.95; }
+.bar { height:10px; background:rgba(255,255,255,.25); border-radius:6px; overflow:hidden; margin-top:3px; }
+.bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--ouro),#ffd95a); border-radius:6px; transition:width .6s ease; }
+.prog { text-align:center; line-height:1.1; }
+.prog b { font-size:1.2rem; display:block; }
+.prog small { font-size:.72rem; opacity:.9; }
+.map { display:flex; gap:6px; overflow-x:auto; padding-bottom:10px; scrollbar-width:thin; }
+.map button { flex:0 0 auto; border:0; border-radius:20px; padding:5px 11px; font-size:.82rem; cursor:pointer; background:rgba(255,255,255,.16); color:#fff; font-family:inherit; white-space:nowrap; }
+.map button.cur { background:#fff; color:var(--azul); font-weight:700; }
+.map button.done:not(.cur) { background:rgba(46,125,50,.85); }
+.map button.lock { opacity:.55; cursor:not-allowed; }
+
+/* Fase */
+main { padding-top:14px; padding-bottom:60px; }
+.fase-head { background:var(--cinza); border-radius:12px; padding:14px 18px; margin:6px 0 14px; display:flex; gap:14px; align-items:center; }
+.fase-head .ico { font-size:2.6rem; line-height:1; }
+.fase-head h1 { margin:0; }
+.fase-head p { margin:.2em 0 0; color:var(--tx2); }
+.kicker { font-size:.75rem; letter-spacing:.07em; text-transform:uppercase; color:var(--tx2); font-weight:700; }
+.blk { margin:10px 0; }
+.box { background:var(--cinza); border-left:5px solid var(--azul); padding:12px 16px; border-radius:8px; margin:14px 0; }
+.box.ok { border-color:var(--verde); background:var(--verde-cl); }
+.box.at { border-color:var(--lar); background:var(--lar-cl); }
+.story { background:linear-gradient(135deg,#fff8e1,#fff3cd); border:1px solid #f1d98a; border-radius:10px; padding:12px 16px; margin:10px 0; }
+.learn { border:2px solid var(--azul-cl); border-radius:12px; padding:4px 16px 12px; margin:18px 0 10px; background:#fbfdff; }
+.learn > h2:first-child, .learn > h3:first-child { margin-top:.7em; }
+.ex { background:#fff; border:1px dashed var(--azul2); border-radius:10px; padding:10px 14px; margin:10px 0; }
+.ex .lbl { display:inline-block; background:var(--azul); color:#fff; border-radius:6px; padding:0 8px; font-weight:700; font-size:.85rem; margin-right:6px; }
+.res { color:var(--verde); font-weight:700; }
+.lab { font-size:.88rem; color:var(--tx2); background:#f3f0ff; border-radius:8px; padding:8px 12px; margin:8px 0; }
+.legend { list-style:none; padding:0; margin:8px 0; }
+.legend li { margin:5px 0; }
+.c1,.c2,.c3,.c4 { border-radius:4px; padding:0 3px; font-weight:700; }
+.c1 { background:#ffe0e0; color:#a11; } .c2 { background:#dff1ff; color:#0b5394; } .c3 { background:#e5f7e0; color:#2c6e1f; } .c4 { background:#f3e5ff; color:#6a1b9a; }
+.tw { overflow-x:auto; margin:10px 0; -webkit-overflow-scrolling:touch; }
+table { border-collapse:collapse; width:100%; font-size:.88rem; }
+th,td { border:1px solid var(--borda); padding:5px 8px; text-align:left; vertical-align:top; }
+th { background:var(--azul); color:#fff; white-space:nowrap; }
+tbody tr:nth-child(even) td { background:#fafbfc; }
+td.c { font-weight:700; text-align:center; color:var(--azul); }
+table.grid td, table.grid th { text-align:center; min-width:42px; }
+table.grid th.rh, table.grid td.rh { background:#e9edf2; color:var(--tx2); font-weight:700; }
+table.grid td.hl { background:#ffe58a !important; font-weight:700; outline:2px solid var(--lar); }
+button.cp { background:var(--verde); color:#fff; border:0; padding:9px 14px; border-radius:8px; font-weight:600; cursor:pointer; font-size:.92rem; font-family:inherit; }
+.cert { border:2px dashed var(--azul); border-radius:8px; padding:18px 20px; background:#fbfdff; font-family:Georgia, "Times New Roman", serif; }
+.fld { background:var(--azul-cl); color:var(--azul); font-family:Consolas, monospace; font-size:.85em; padding:0 3px; border-radius:3px; white-space:nowrap; }
+
+/* Desafios */
+.q { border:2px solid var(--azul2); border-radius:12px; padding:12px 16px; margin:16px 0; background:#fff; box-shadow:0 2px 0 rgba(31,78,121,.12); scroll-margin-top:150px; }
+.q.solved { border-color:#9ccc9f; background:#f6fbf6; box-shadow:none; }
+.qh { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; }
+.tag { display:inline-block; background:var(--azul); color:#fff; border-radius:6px; padding:1px 9px; font-weight:700; font-size:.85rem; }
+.q.solved .tag { background:var(--verde); }
+.pts { font-size:.8rem; font-weight:700; color:#8a6d00; background:#fff4cc; border-radius:12px; padding:1px 9px; }
+.qp { margin:4px 0 8px; }
+.row { display:flex; gap:8px; flex-wrap:wrap; }
+.inp { flex:1; min-width:200px; font-size:1rem; padding:9px 11px; border:2px solid var(--borda); border-radius:8px; font-family:inherit; }
+.inp.mono { font-family:Consolas, "Courier New", monospace; }
+.inp:focus { outline:none; border-color:var(--azul2); box-shadow:0 0 0 3px rgba(43,108,163,.18); }
+.btn { background:var(--azul); color:#fff; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; font-size:.95rem; font-family:inherit; }
+.btn:hover { filter:brightness(1.1); }
+.btn.sec { background:#fff; color:var(--azul); border:2px solid var(--azul-cl); }
+.btn.big { font-size:1.05rem; padding:12px 22px; }
+.opts { display:grid; gap:8px; }
+.opt { text-align:left; background:#fff; border:2px solid var(--borda); border-radius:8px; padding:9px 12px; cursor:pointer; font-size:.95rem; font-family:inherit; color:var(--tx); }
+.opt:hover { border-color:var(--azul2); background:#f5f9fd; }
+.opt.wrong { border-color:var(--verm); background:var(--verm-cl); }
+.fb { margin-top:8px; border-radius:8px; padding:0; font-size:.93rem; }
+.fb.bad { background:var(--verm-cl); color:#8e1c1c; padding:8px 12px; }
+.ans { margin:6px 0; }
+.why { background:var(--verde-cl); border-radius:8px; padding:8px 12px; font-size:.92rem; margin-top:6px; }
+.hints { margin-top:8px; }
+.hbtn { background:none; border:0; color:#8a6d00; font-weight:700; cursor:pointer; padding:4px 0; font-size:.9rem; font-family:inherit; }
+.hlist { margin:4px 0 0; padding-left:20px; }
+.hlist li { background:#fffbe6; border-radius:6px; padding:5px 9px; margin:5px 0; font-size:.92rem; }
+.chk { display:flex; align-items:center; gap:10px; border:2px dashed var(--azul2); border-radius:12px; padding:12px 16px; margin:14px 0; background:#fbfdff; cursor:pointer; scroll-margin-top:150px; }
+.chk input { width:22px; height:22px; accent-color:var(--verde); flex:0 0 auto; }
+.chk.done { border-style:solid; border-color:#9ccc9f; background:#f6fbf6; }
+.locked { text-align:center; color:var(--tx2); border:2px dashed var(--borda); border-radius:12px; padding:16px; margin:18px 0; background:var(--cinza); }
+.shake { animation:shake .35s; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 50%{transform:translateX(6px)} 75%{transform:translateX(-3px)} }
+.endcard { text-align:center; border:2px solid var(--ouro); background:#fffbea; border-radius:14px; padding:18px; margin:24px 0; }
+.endcard .medal { font-size:3rem; }
+.badges { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:10px 0; }
+.badge { background:#fff; border:2px solid var(--ouro); border-radius:20px; padding:4px 12px; font-size:.88rem; font-weight:600; }
+.badge.off { border-color:var(--borda); color:#9aa3ad; filter:grayscale(1); }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+.card { border:1px solid var(--borda); border-radius:10px; padding:12px 14px; }
+.card h4 { margin:.1em 0 .4em; color:var(--azul); }
+.check li { list-style:none; }
+.check li::before { content:"☐ "; color:var(--azul); font-weight:700; }
+.start { text-align:center; padding:20px 0; }
+.start .hero { font-size:3.4rem; }
+.start .inp { max-width:360px; text-align:center; }
+.rules { text-align:left; }
+.trophy { border:6px double var(--ouro); border-radius:14px; padding:24px 20px; text-align:center; background:linear-gradient(180deg,#fffdf5,#fff6d6); font-family:Georgia, "Times New Roman", serif; }
+.trophy h2 { font-size:1.6rem; letter-spacing:.08em; margin:.2em 0; color:#7a5c00; }
+.trophy .nm { font-size:1.5rem; font-weight:700; color:var(--azul); margin:.3em 0; }
+
+footer { text-align:center; color:#889; font-size:.8rem; padding:20px 16px 40px; }
+footer button { background:none; border:1px solid #ccd; color:#778; border-radius:6px; padding:4px 10px; cursor:pointer; font-size:.78rem; margin-top:8px; font-family:inherit; }
+
+/* toast, modal, confete */
+#toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(120px); background:#1d2430; color:#fff; padding:10px 18px; border-radius:24px; font-weight:700; transition:transform .3s ease; z-index:50; max-width:90vw; text-align:center; }
+#toast.on { transform:translateX(-50%) translateY(0); }
+#modal { position:fixed; inset:0; background:rgba(10,20,35,.55); display:flex; align-items:center; justify-content:center; z-index:60; padding:16px; }
+#modal[hidden] { display:none; }
+#modal .mbox { background:#fff; border-radius:16px; max-width:420px; width:100%; padding:24px 20px; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.3); animation:pop .35s ease; }
+#modal .medal { font-size:4rem; line-height:1.1; }
+@keyframes pop { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+.confetti { position:fixed; top:-30px; z-index:70; pointer-events:none; font-size:1.3rem; animation:fall linear forwards; }
+@keyframes fall { to { transform:translateY(110vh) rotate(540deg); } }
+
+@media (max-width:560px) {
+  h1 { font-size:1.3rem; }
+  .fase-head { padding:12px; }
+  .fase-head .ico { font-size:2rem; }
+  .who b { max-width:120px; }
+  .prog { display:none; }
+  #hud-next { display:none; }
+  .xpbox { min-width:120px; }
+  .hud { flex-wrap:nowrap; }
+}
+@media print {
+  header.top, footer, .map, .noprint, #toast { display:none !important; }
+  .trophy { break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap hud">
+    <div class="who"><span class="av" id="hud-av">🧑‍💻</span><div><b id="hud-name">Jogador(a)</b><small id="hud-level">Estagiário(a)</small></div></div>
+    <div class="xpbox"><div class="xpline"><span id="hud-xp">0 XP</span><span id="hud-next"></span></div><div class="bar"><i id="hud-bar"></i></div></div>
+    <div class="prog"><b id="hud-pct">0%</b><small>da missão</small></div>
+  </div>
+  <nav class="wrap map" id="map" aria-label="Fases da missão"></nav>
+</header>
+
+<main class="wrap" id="stage"></main>
+
+<footer>
+  Atividade prática · Informática Básica · Secretaria de Cultura do Eusébio · Prof. Adauto<br>
+  Os alunos da lista são fictícios. Seu progresso fica salvo neste navegador.<br>
+  <button id="reset">Recomeçar do zero</button>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" id="mbox"></div></div>
+
+<textarea id="t-cursos" hidden>Curso	Carga_Horaria	Aulas	Inicio	Termino
+Informática Básica	64	32	05/08/2026	04/12/2026
+Animação 2D	32	16	04/08/2026	01/12/2026
+Modelagem 3D	32	16	06/08/2026	03/12/2026</textarea>
+<textarea id="t-alunos" hidden>Matricula	Nome	Genero	Curso	N1	N2	N3	Faltas
+1001	Ana Beatriz Lima	F	Informática Básica	8,5	7,0	9,0	2
+1002	Bruno Henrique Sousa	M	Informática Básica	6,0	5,5	7,0	4
+1003	Carla Mendes Rocha	F	Animação 2D	9,5	9,0	10,0	1
+1004	Diego Alves Pereira	M	Modelagem 3D	7,5	8,0	7,0	5
+1005	Eduarda Nogueira	F	Informática Básica	7,0	7,5	8,0	6
+1006	Francisco Holanda	M	Animação 2D	8,0	8,5	9,0	0
+1007	Gabriela Freitas	F	Modelagem 3D	10,0	9,5	9,5	1
+1008	Heitor Cavalcante	M	Informática Básica	5,0	6,5	6,0	3
+1009	Isabela Matos	F	Animação 2D	7,0	6,5	7,5	2
+1010	João Victor Bezerra	M	Modelagem 3D	8,0	7,5	8,5	2
+1011	Larissa Feitosa	F	Informática Básica	9,0	8,5	9,5	9
+1012	Marcos Paulo Ribeiro	M	Animação 2D	6,5	7,0	7,0	1
+1013	Natália Saraiva	F	Modelagem 3D	8,5	9,0	8,0	3
+1014	Pedro Lucas Moreira	M	Informática Básica	7,5	8,0	7,0	1
+1015	Raquel Fontenele	F	Animação 2D	9,0	8,0	8,5	4</textarea>
+
+<script>
+/* As respostas ficam codificadas abaixo para não virarem "cola" ao abrir o código da página.
+   Professor(a): o gabarito legível está em fonte/gerar.mjs (rode "node fonte/gerar.mjs" após editar). */
+var KEY_B64 = "eyJxMWEiOnsidCI6InRleHQiLCJhY2MiOlsiTW9kZWxhZ2VtIDNEIl0sIm1pc3MiOlt7ImEiOiJBbmltYcOnw6NvIDJEIiwibSI6IkVzc2Egw6kgYSBsaW5oYSA0LiBVc2Ugb3MgbsO6bWVyb3MgY2luemEgZGEgZXNxdWVyZGE6IGEgbGluaGEgMSDDqSBhIGRvcyB0w610dWxvcy4ifV0sIm9rIjoiSXNzbyEgRDUgPSBjb2x1bmEgRCAoQ3Vyc28pLCBsaW5oYSA1IChEaWVnbykuIn0sInExYiI6eyJ0IjoidGV4dCIsImFjYyI6WyJCOCJdLCJtaXNzIjpbeyJhIjoiQjciLCJtIjoiUXVhc2UhIE9zIGFsdW5vcyBjb21lw6dhbSBuYSBsaW5oYSAyLCBwb3JxdWUgYSBsaW5oYSAxIHRlbSBvcyB0w610dWxvcy4ifSx7ImEiOiI4QiIsIm0iOiJQcmltZWlybyB2ZW0gYSBsZXRyYSBkYSBjb2x1bmEsIGRlcG9pcyBvIG7Dum1lcm8gZGEgbGluaGEuIn1dLCJvayI6Iklzc28hIENvbHVuYSBCIChOb21lKSwgbGluaGEgOC4ifSwicTFjIjp7InQiOiJudW0iLCJ2IjoyNC41LCJvayI6IjgsNSArIDcgKyA5ID0gMjQsNS4gU3VhcyBub3RhcyBlc3TDo28gY29tbyBuw7ptZXJvLCBkbyBqZWl0byBjZXJ0by4ifSwicTFkIjp7InQiOiJjaG9pY2UiLCJjIjoxLCJvayI6Iklzc28hIE8gV29yZCBwcmVjaXNhIHF1ZSBhIGxpbmhhIDEgdGVuaGEgb3MgdMOtdHVsb3MgZSBxdWUgY2FkYSBsaW5oYSBzZWphIHVtIGFsdW5vLiBDb3JlcyBlIGJvcmRhcyBlbGUgaWdub3JhLiJ9LCJxMmIiOnsidCI6ImZvcm11bGEiLCJhY2MiOlsiPVBST0NWKEQyO0N1cnNvcyFBMjpFNDsyO0ZBTFNPKSIsIj1QUk9DVihEMjtDdXJzb3MhQTI6RTQ7MjswKSIsIj1QUk9DVihEMjtDdXJzb3MhQTE6RTQ7MjtGQUxTTykiLCI9UFJPQ1YoRDI7Q3Vyc29zIUExOkU0OzI7MCkiLCI9UFJPQ1YoRDI7Q3Vyc29zIUE6RTsyO0ZBTFNPKSIsIj1QUk9DVihEMjtDdXJzb3MhQTpFOzI7MCkiLCI9UFJPQ1YoRDI7Q3Vyc29zIUEyOkU1OzI7RkFMU08pIiwiPVBST0NWKEQyO0N1cnNvcyFBMjpFNTsyOzApIiwiPVBST0NWKEQyO0N1cnNvcyFBMTpFNTsyO0ZBTFNPKSIsIj1QUk9DVihEMjtDdXJzb3MhQTE6RTU7MjswKSJdLCJtaXNzIjpbeyJmIjoiPVBST0NWKEQyO0N1cnNvcyFBMjpFNDsxO0ZBTFNPKSIsIm0iOiJBIGNvbHVuYSAxIGRldm9sdmUgbyBwcsOzcHJpbyBub21lIGRvIGN1cnNvLiBRdWFsIMOpIG8gbsO6bWVybyBkYSBjb2x1bmEgZGEgY2FyZ2EgaG9yw6FyaWE/In1dLCJvayI6IkVzc2Egw6kgZXhhdGFtZW50ZSBhIGbDs3JtdWxhIGRhIGNvbHVuYSBJIChDYXJnYV9Ib3JhcmlhKSEgUmVzdWx0YWRvOiA2NC4ifSwicTJjIjp7InQiOiJmb3JtdWxhIiwiYWNjIjpbIj1QUk9DVihENTtDdXJzb3MhQTI6RTQ7MztGQUxTTykiLCI9UFJPQ1YoRDU7Q3Vyc29zIUEyOkU0OzM7MCkiLCI9UFJPQ1YoRDU7Q3Vyc29zIUExOkU0OzM7RkFMU08pIiwiPVBST0NWKEQ1O0N1cnNvcyFBMTpFNDszOzApIiwiPVBST0NWKEQ1O0N1cnNvcyFBOkU7MztGQUxTTykiLCI9UFJPQ1YoRDU7Q3Vyc29zIUE6RTszOzApIiwiPVBST0NWKEQ1O0N1cnNvcyFBMjpFNTszO0ZBTFNPKSIsIj1QUk9DVihENTtDdXJzb3MhQTI6RTU7MzswKSIsIj1QUk9DVihENTtDdXJzb3MhQTE6RTU7MztGQUxTTykiLCI9UFJPQ1YoRDU7Q3Vyc29zIUExOkU1OzM7MCkiXSwibWlzcyI6W3siZiI6Ij1QUk9DVihEMjtDdXJzb3MhQTI6RTQ7MztGQUxTTykiLCJtIjoiUXVhc2UhIE1hcyBvIGN1cnNvIGRvIERpZWdvIG7Do28gZXN0w6EgbmEgbGluaGEgMi4ifSx7ImYiOiI9UFJPQ1YoRDI7Q3Vyc29zIUEyOkU0OzM7MCkiLCJtIjoiUXVhc2UhIE1hcyBvIGN1cnNvIGRvIERpZWdvIG7Do28gZXN0w6EgbmEgbGluaGEgMi4ifSx7ImYiOiI9UFJPQ1YoRDI7Q3Vyc29zIUExOkU0OzM7RkFMU08pIiwibSI6IlF1YXNlISBNYXMgbyBjdXJzbyBkbyBEaWVnbyBuw6NvIGVzdMOhIG5hIGxpbmhhIDIuIn0seyJmIjoiPVBST0NWKEQyO0N1cnNvcyFBMTpFNDszOzApIiwibSI6IlF1YXNlISBNYXMgbyBjdXJzbyBkbyBEaWVnbyBuw6NvIGVzdMOhIG5hIGxpbmhhIDIuIn0seyJmIjoiPVBST0NWKEQyO0N1cnNvcyFBOkU7MztGQUxTTykiLCJtIjoiUXVhc2UhIE1hcyBvIGN1cnNvIGRvIERpZWdvIG7Do28gZXN0w6EgbmEgbGluaGEgMi4ifSx7ImYiOiI9UFJPQ1YoRDI7Q3Vyc29zIUE6RTszOzApIiwibSI6IlF1YXNlISBNYXMgbyBjdXJzbyBkbyBEaWVnbyBuw6NvIGVzdMOhIG5hIGxpbmhhIDIuIn0seyJmIjoiPVBST0NWKEQyO0N1cnNvcyFBMjpFNTszO0ZBTFNPKSIsIm0iOiJRdWFzZSEgTWFzIG8gY3Vyc28gZG8gRGllZ28gbsOjbyBlc3TDoSBuYSBsaW5oYSAyLiJ9LHsiZiI6Ij1QUk9DVihEMjtDdXJzb3MhQTI6RTU7MzswKSIsIm0iOiJRdWFzZSEgTWFzIG8gY3Vyc28gZG8gRGllZ28gbsOjbyBlc3TDoSBuYSBsaW5oYSAyLiJ9LHsiZiI6Ij1QUk9DVihEMjtDdXJzb3MhQTE6RTU7MztGQUxTTykiLCJtIjoiUXVhc2UhIE1hcyBvIGN1cnNvIGRvIERpZWdvIG7Do28gZXN0w6EgbmEgbGluaGEgMi4ifSx7ImYiOiI9UFJPQ1YoRDI7Q3Vyc29zIUExOkU1OzM7MCkiLCJtIjoiUXVhc2UhIE1hcyBvIGN1cnNvIGRvIERpZWdvIG7Do28gZXN0w6EgbmEgbGluaGEgMi4ifSx7ImYiOiI9UFJPQ1YoRDU7Q3Vyc29zIUEyOkU0OzI7RkFMU08pIiwibSI6IkVzc2EgY29sdW5hIGRldm9sdmUgYSBjYXJnYSBob3LDoXJpYS4gUXVhbCDDqSBhIGNvbHVuYSBkYXMgQXVsYXM/In0seyJmIjoiPVBST0NWKEQ1O0N1cnNvcyFBMjpFNDsyOzApIiwibSI6IkVzc2EgY29sdW5hIGRldm9sdmUgYSBjYXJnYSBob3LDoXJpYS4gUXVhbCDDqSBhIGNvbHVuYSBkYXMgQXVsYXM/In0seyJmIjoiPVBST0NWKEQ1O0N1cnNvcyFBMTpFNDsyO0ZBTFNPKSIsIm0iOiJFc3NhIGNvbHVuYSBkZXZvbHZlIGEgY2FyZ2EgaG9yw6FyaWEuIFF1YWwgw6kgYSBjb2x1bmEgZGFzIEF1bGFzPyJ9LHsiZiI6Ij1QUk9DVihENTtDdXJzb3MhQTE6RTQ7MjswKSIsIm0iOiJFc3NhIGNvbHVuYSBkZXZvbHZlIGEgY2FyZ2EgaG9yw6FyaWEuIFF1YWwgw6kgYSBjb2x1bmEgZGFzIEF1bGFzPyJ9LHsiZiI6Ij1QUk9DVihENTtDdXJzb3MhQTpFOzI7RkFMU08pIiwibSI6IkVzc2EgY29sdW5hIGRldm9sdmUgYSBjYXJnYSBob3LDoXJpYS4gUXVhbCDDqSBhIGNvbHVuYSBkYXMgQXVsYXM/In0seyJmIjoiPVBST0NWKEQ1O0N1cnNvcyFBOkU7MjswKSIsIm0iOiJFc3NhIGNvbHVuYSBkZXZvbHZlIGEgY2FyZ2EgaG9yw6FyaWEuIFF1YWwgw6kgYSBjb2x1bmEgZGFzIEF1bGFzPyJ9LHsiZiI6Ij1QUk9DVihENTtDdXJzb3MhQTI6RTU7MjtGQUxTTykiLCJtIjoiRXNzYSBjb2x1bmEgZGV2b2x2ZSBhIGNhcmdhIGhvcsOhcmlhLiBRdWFsIMOpIGEgY29sdW5hIGRhcyBBdWxhcz8ifSx7ImYiOiI9UFJPQ1YoRDU7Q3Vyc29zIUEyOkU1OzI7MCkiLCJtIjoiRXNzYSBjb2x1bmEgZGV2b2x2ZSBhIGNhcmdhIGhvcsOhcmlhLiBRdWFsIMOpIGEgY29sdW5hIGRhcyBBdWxhcz8ifSx7ImYiOiI9UFJPQ1YoRDU7Q3Vyc29zIUExOkU1OzI7RkFMU08pIiwibSI6IkVzc2EgY29sdW5hIGRldm9sdmUgYSBjYXJnYSBob3LDoXJpYS4gUXVhbCDDqSBhIGNvbHVuYSBkYXMgQXVsYXM/In0seyJmIjoiPVBST0NWKEQ1O0N1cnNvcyFBMTpFNTsyOzApIiwibSI6IkVzc2EgY29sdW5hIGRldm9sdmUgYSBjYXJnYSBob3LDoXJpYS4gUXVhbCDDqSBhIGNvbHVuYSBkYXMgQXVsYXM/In1dLCJvayI6Iklzc28hIE8gRGllZ28gZmF6IE1vZGVsYWdlbSAzRCwgcXVlIHRlbSAxNiBhdWxhcy4ifSwicTJkIjp7InQiOiJudW0iLCJ2IjozMiwibWlzcyI6W3sidiI6NjQsIm0iOiJFc3NlIMOpIG8gdmFsb3IgZGUgSW5mb3Jtw6F0aWNhIELDoXNpY2EuIFF1YWwgw6kgbyBjdXJzbyBkYSBsaW5oYSA3PyJ9XSwib2siOiJGcmFuY2lzY28gZmF6IEFuaW1hw6fDo28gMkQ6IDMyIGhvcmFzLiJ9LCJxMmUiOnsidCI6Im51bSIsInYiOjMyLCJtaXNzIjpbeyJ2IjoxNiwibSI6IlF1YWwgw6kgbyBjdXJzbyBkYSBsaW5oYSAxMj8gQ29uZmlyYSBuYSBhYmEgQ3Vyc29zIHF1YW50YXMgYXVsYXMgZWxlIHRlbS4ifV0sIm9rIjoiTGFyaXNzYSBmYXogSW5mb3Jtw6F0aWNhIELDoXNpY2E6IDMyIGF1bGFzLiJ9LCJxMmYiOnsidCI6ImRhdGUiLCJkIjpbNiw4LDIwMjZdLCJvayI6Ikpvw6NvIFZpY3RvciBmYXogTW9kZWxhZ2VtIDNELCBxdWUgY29tZcOnb3UgZW0gMDYvMDgvMjAyNi4ifSwicTJnIjp7InQiOiJkYXRlIiwiZCI6WzEsMTIsMjAyNl0sIm1pc3MiOlt7ImQiOls0LDEyLDIwMjZdLCJtIjoiRXNzZSDDqSBvIHTDqXJtaW5vIGRlIEluZm9ybcOhdGljYSBCw6FzaWNhLiBRdWFsIMOpIG8gY3Vyc28gZGEgbGluaGEgND8ifV0sIm9rIjoiQ2FybGEgZmF6IEFuaW1hw6fDo28gMkQsIHF1ZSB0ZXJtaW5hIGVtIDAxLzEyLzIwMjYuIn0sInEzYiI6eyJ0IjoiZm9ybXVsYSIsImFjYyI6WyI9TcOJRElBKEUzOkczKSIsIj1Nw4lESUEoRTM7RjM7RzMpIiwiPShFMytGMytHMykvMyIsIj1TT01BKEUzOkczKS8zIl0sIm1pc3MiOlt7ImYiOiI9TcOJRElBKEUzOkgzKSIsIm0iOiJDdWlkYWRvOiBhIGNvbHVuYSBIIMOpIGRlIGZhbHRhcywgbsOjbyBkZSBub3Rhcy4ifSx7ImYiOiI9RTMrRjMrRzMvMyIsIm0iOiJGYWx0YXJhbSBwYXLDqm50ZXNlczogc2VtIGVsZXMgbyBFeGNlbCBkaXZpZGUgc8OzIG8gRzMgcG9yIDMuIn1dLCJvayI6Iklzc28hIEEgbcOpZGlhIGRvIEJydW5vIGTDoSA2LDE2NjbigKYifSwicTNjIjp7InQiOiJudW0iLCJ2Ijo1LjgsInRvbCI6MC4wMDEsIm1pc3MiOlt7InYiOjUuODMzMywidG9sIjowLjAwNSwibSI6IkZhbHRvdSBhcnJlZG9uZGFyIGNvbSAxIGNhc2E6IGNvbG9xdWUgYSBNw4lESUEgZGVudHJvIGRvIEFSUkVEKOKApjsxKS4ifSx7InYiOjYsIm0iOiJBcnJlZG9uZG91IGRlbWFpczogbyBuw7ptZXJvIGRlcG9pcyBkbyA7IG5vIEFSUkVEIMOpIGEgcXVhbnRpZGFkZSBkZSBjYXNhcyBkZWNpbWFpcy4ifV0sIm9rIjoiSXNzbyEgKDUgKyA2LDUgKyA2KSDDtyAzID0gNSw4MzPigKYsIHF1ZSBhcnJlZG9uZGFkbyBmaWNhIDUsOC4ifSwicTNkIjp7InQiOiJmb3JtdWxhIiwiYWNjIjpbIj0oSjMtSDMpL0ozIiwiPTEtSDMvSjMiLCI9MS0oSDMvSjMpIl0sIm1pc3MiOlt7ImYiOiI9SjMtSDMvSjMiLCJtIjoiRmFsdGFyYW0gb3MgcGFyw6pudGVzZXMhIFNlbSBlbGVzIG8gRXhjZWwgZGl2aWRlIHByaW1laXJvIGUgZGVwb2lzIHN1YnRyYWkuIn0seyJmIjoiPShKMi1IMikvSjIiLCJtIjoiRXNzYSDDqSBhIGRhIEFuYS4gVHJvcXVlIHBhcmEgYSBsaW5oYSBkbyBCcnVuby4ifSx7ImYiOiI9SDMvSjMiLCJtIjoiSXNzbyBkw6EgYSBwb3JjZW50YWdlbSBkZSBmYWx0YXMuIFF1ZXJlbW9zIGEgZGUgcHJlc2Vuw6dhLiJ9XSwib2siOiJJc3NvISBPIEJydW5vIHRldmUgODcsNSUgZGUgcHJlc2Vuw6dhLiJ9LCJxM2UiOnsidCI6Im51bSIsInYiOjAuNjg3NSwidG9sIjowLjAwNTEsIm1pc3MiOlt7InYiOjAuMzEyNSwidG9sIjowLjAwNTEsIm0iOiJFc3NlIMOpIG8gcGVyY2VudHVhbCBkZSBGQUxUQVMuIFF1ZXJlbW9zIG8gZGUgcHJlc2Vuw6dhLiJ9XSwib2siOiJJc3NvISAxMSBwcmVzZW7Dp2FzIGVtIDE2IGF1bGFzID0gNjgsNzUlLiBHdWFyZGUgZXNzZSBuw7ptZXJvOiBlbGUgdmFpIHNlciBpbXBvcnRhbnRlLiJ9LCJxM2YiOnsidCI6Im51bSIsInYiOjYuOCwidG9sIjowLjAwMSwibWlzcyI6W3sidiI6Ni44MzMzLCJ0b2wiOjAuMDA1LCJtIjoiRmFsdG91IG8gQVJSRUQgY29tIDEgY2FzYSBuYSBjb2x1bmEgTS4ifV0sIm9rIjoiTWFyY29zOiAoNiw1ICsgNyArIDcpIMO3IDMgPSA2LDgz4oCmIOKGkiA2LDguIn0sInEzZyI6eyJ0IjoibnVtIiwidiI6MC45MDYyNSwidG9sIjowLjAwNTEsIm1pc3MiOlt7InYiOjAuMDkzNzUsInRvbCI6MC4wMDUxLCJtIjoiRXNzZSDDqSBvIHBlcmNlbnR1YWwgZGUgZmFsdGFzLiBDb25maXJhIGEgZsOzcm11bGEgZGEgY29sdW5hIE4uIn1dLCJvayI6IkhlaXRvcjogMjkgcHJlc2Vuw6dhcyBlbSAzMiBhdWxhcyA9IDkwLDYyNSUgKGFwYXJlY2UgOTElIHNlIGEgY29sdW5hIG7Do28gbW9zdHJhciBjYXNhcyBkZWNpbWFpcykuIn0sInE0YiI6eyJ0IjoiZm9ybXVsYSIsImFjYyI6WyI9U0UoRTI+PTk7XCJOb3RhIGFsdGFcIjtcIk5vcm1hbFwiKSIsIj1TRShFMjw5O1wiTm9ybWFsXCI7XCJOb3RhIGFsdGFcIikiLCI9U0UoOTw9RTI7XCJOb3RhIGFsdGFcIjtcIk5vcm1hbFwiKSJdLCJtaXNzIjpbeyJmIjoiPVNFKEUyPjk7XCJOb3RhIGFsdGFcIjtcIk5vcm1hbFwiKSIsIm0iOiJRdWFzZSEg4oCcTWFpb3IgcXVl4oCdIGRlaXhhcmlhIGRlIGZvcmEgcXVlbSB0aXJvdSBleGF0YW1lbnRlIDkuIE8gZW51bmNpYWRvIHBlZGUgbWFpb3IgPGI+b3UgaWd1YWw8L2I+LiJ9XSwib2siOiJJc3NvISBBIEFuYSB0aXJvdSA4LDUgbmEgTjEsIGVudMOjbyBhcGFyZWNlIOKAnE5vcm1hbOKAnS4ifSwicTRjIjp7InQiOiJ0ZXh0IiwiYWNjIjpbIk11aXRhcyBmYWx0YXMiXSwibWlzcyI6W3siYSI6Ik9rIiwibSI6IlF1YW50YXMgZmFsdGFzIGEgRWR1YXJkYSB0ZW0/IDYgw6kgbWFpb3IgcXVlIDM/In1dLCJvayI6Iklzc28hIEEgRWR1YXJkYSB0ZW0gNiBmYWx0YXMsIGUgNiAmZ3Q7IDMuIn0sInE0ZCI6eyJ0IjoidGV4dCIsImFjYyI6WyJSRUZPUsOHTyJdLCJtaXNzIjpbeyJhIjoiT0siLCJtIjoiTyBCcnVubyB0aXJvdSA2LDAgbmEgTjEuIENvbSBFLCBiYXN0YSB1bWEgY29uZGnDp8OjbyBmYWxzYSBwYXJhIHR1ZG8gc2VyIGZhbHNvLiJ9XSwib2siOiJJc3NvISBPIEJydW5vIHRpcm91IDYsMCBuYSBOMS4gQmFzdGEgdW1hIGNvbmRpw6fDo28gZmFsc2EgcGFyYSBvIEUgZGFyIEZBTFNPLiJ9LCJxNGUiOnsidCI6ImZvcm11bGEiLCJhY2MiOlsiPVNFKEUoRTI+PTg7SDI8Myk7XCJTSU1cIjtcIk7Dg09cIikiLCI9U0UoRShIMjwzO0UyPj04KTtcIlNJTVwiO1wiTsODT1wiKSIsIj1TRShFKEUyPj04O0gyPD0yKTtcIlNJTVwiO1wiTsODT1wiKSIsIj1TRShFKEgyPD0yO0UyPj04KTtcIlNJTVwiO1wiTsODT1wiKSJdLCJtaXNzIjpbeyJmIjoiPVNFKEUyPj04O0gyPDM7XCJTSU1cIjtcIk7Dg09cIikiLCJtIjoiQXMgZHVhcyBjb25kacOnw7VlcyBwcmVjaXNhbSBmaWNhciBkZW50cm8gZGEgZnVuw6fDo28gPGI+RSggOyApPC9iPi4ifV0sIm9rIjoiSXNzbyEgUGFyYSBhIEFuYTogOCw1IOKJpSA4IGUgMiAmbHQ7IDMsIGVudMOjbyBhcGFyZWNlIFNJTS4ifSwicTRmIjp7InQiOiJ0ZXh0IiwiYWNjIjpbIkMiXSwibWlzcyI6W3siYSI6IkIiLCJtIjoiQSBOMSBkbyBIZWl0b3Igw6kgNSwwLiBFbGEgw6kgbWFpb3Igb3UgaWd1YWwgYSA3PyJ9XSwib2siOiJJc3NvISA1LDAgbsOjbyDDqSDiiaUgOSBuZW0g4omlIDcsIGVudMOjbyBjYWkgbm8gw7psdGltbyBkZWdyYXU6IEMuIn0sInE0ZyI6eyJ0IjoiZm9ybXVsYSIsImFjYyI6WyI9U0UoSDI9MDtcIlBlcmZlaXRvXCI7U0UoSDI8PTI7XCJCb21cIjtcIkF0ZW7Dp8Ojb1wiKSkiLCI9U0UoSDI9MDtcIlBlcmZlaXRvXCI7U0UoSDI8MztcIkJvbVwiO1wiQXRlbsOnw6NvXCIpKSIsIj1TRShIMjwxO1wiUGVyZmVpdG9cIjtTRShIMjw9MjtcIkJvbVwiO1wiQXRlbsOnw6NvXCIpKSIsIj1TRShIMjwxO1wiUGVyZmVpdG9cIjtTRShIMjwzO1wiQm9tXCI7XCJBdGVuw6fDo29cIikpIiwiPVNFKEgyPD0wO1wiUGVyZmVpdG9cIjtTRShIMjw9MjtcIkJvbVwiO1wiQXRlbsOnw6NvXCIpKSIsIj1TRShIMjw9MDtcIlBlcmZlaXRvXCI7U0UoSDI8MztcIkJvbVwiO1wiQXRlbsOnw6NvXCIpKSJdLCJtaXNzIjpbeyJmIjoiPVNFKEgyPD0yO1wiQm9tXCI7U0UoSDI9MDtcIlBlcmZlaXRvXCI7XCJBdGVuw6fDo29cIikpIiwibSI6IkEgb3JkZW0gZGEgZXNjYWRhIGltcG9ydGEhIFF1ZW0gdGVtIDAgZmFsdGFzIHRhbWLDqW0gdGVtIOKAnGF0w6kgMuKAnSwgZW50w6NvIG8gcHJpbWVpcm8gU0UgasOhIHJlc3BvbmRlcmlhIOKAnEJvbeKAnS4gQ29tZWNlIHBlbG8gY2FzbyBtYWlzIGV4aWdlbnRlLiJ9XSwib2siOiJJc3NvISBBIEFuYSB0ZW0gMiBmYWx0YXM6IG7Do28gw6kgMCwgbWFzIMOpIGF0w6kgMiwgZW50w6NvIGFwYXJlY2Ug4oCcQm9t4oCdLiJ9LCJxNGgiOnsidCI6InRleHQiLCJhY2MiOlsiUkVQUk9WQURPIl0sIm1pc3MiOlt7ImEiOiJBUFJPVkFETyIsIm0iOiJDb25maXJhIGEgZnJlcXXDqm5jaWEgZGVzc2EgYWx1bmE6IGVsYSDDqSBkZSBwZWxvIG1lbm9zIDc1JT8gU2V1IHRlc3RlIHVzYSBvIEUgY29tIGFzIGR1YXMgY29uZGnDp8O1ZXM/In1dLCJvayI6Ikxhcmlzc2EgdGVtIG3DqWRpYSA5LDAsIG1hcyBzw7MgNzEsOSUgZGUgZnJlcXXDqm5jaWEuIE8gRSBleGlnZSBhcyBkdWFzIGNvbmRpw6fDtWVzISJ9LCJxNGkiOnsidCI6InRleHQiLCJhY2MiOlsiQVBST1ZBRE8iXSwibWlzcyI6W3siYSI6IlJFUFJPVkFETyIsIm0iOiJBIFJhcXVlbCB0ZW0gZXhhdGFtZW50ZSA3NSUgZGUgZnJlcXXDqm5jaWEuIFNldSB0ZXN0ZSB1c2EgJmd0Oz0gKG1haW9yIG91IGlndWFsKSBvdSBzw7MgJmd0Oz8ifV0sIm9rIjoiUmFxdWVsIHRlbSBleGF0YW1lbnRlIDc1JSBkZSBmcmVxdcOqbmNpYTogbyDigJxtYWlvciBvdSBpZ3VhbOKAnSBmZXogZGlmZXJlbsOnYSEifSwicTRqIjp7InQiOiJ0ZXh0IiwiYWNjIjpbIkJvbSJdLCJtaXNzIjpbeyJhIjoiLSIsIm0iOiJBIElzYWJlbGEgdGVtIG3DqWRpYSA3LDAgZSBmb2kgYXByb3ZhZGEuIENvbmZpcmEgc2UgbyB0ZXN0ZSBkYSBjb2x1bmEgTyB1c2EgJmd0Oz0gNy4ifSx7ImEiOiLDk3RpbW8iLCJtIjoiw5N0aW1vIMOpIHBhcmEgbcOpZGlhIGEgcGFydGlyIGRlIDguIENvbmZpcmEgYSBtw6lkaWEgZGEgbGluaGEgMTAuIn1dLCJvayI6IklzYWJlbGEgdGVtIG3DqWRpYSA3LDAgZXhhdGE6IGFwcm92YWRhLCBjb20gY29uY2VpdG8gQm9tLiJ9LCJxNGsiOnsidCI6InRleHQiLCJhY2MiOlsiYSBhbHVuYSJdLCJtaXNzIjpbeyJhIjoibyBhbHVubyIsIm0iOiJSYXF1ZWwgdGVtIEdlbmVybyBGLiBDb25maXJhIG8gdGVzdGUgZG8gc2V1IFNFLiJ9XSwib2siOiJJc3NvISBBZ29yYSBvIGNlcnRpZmljYWRvIHZhaSBkaXplciDigJxDZXJ0aWZpY2Ftb3MgcXVlIGEgYWx1bmHigKbigJ0uIn0sInE1YiI6eyJ0IjoiZm9ybXVsYSIsImFjYyI6WyI9QjMmXCIgLSBcIiZEMyIsIj1DT05DQVRFTkFSKEIzO1wiIC0gXCI7RDMpIiwiPUNPTkNBVChCMztcIiAtIFwiO0QzKSJdLCJtaXNzIjpbeyJmIjoiPUIzJlwiLVwiJkQzIiwibSI6IlF1YXNlISBGYWx0YXJhbSBvcyBlc3Bhw6dvcyBhbnRlcyBlIGRlcG9pcyBkbyB0cmHDp28sIGRlbnRybyBkYXMgYXNwYXMuIn0seyJmIjoiPUIzJi0mRDMiLCJtIjoiTyB0cmHDp28gw6kgdGV4dG8sIGVudMOjbyBwcmVjaXNhIGZpY2FyIGVudHJlIGFzcGFzLiJ9XSwib2siOiJJc3NvISBSZXN1bHRhZG86IEJydW5vIEhlbnJpcXVlIFNvdXNhIC0gSW5mb3Jtw6F0aWNhIELDoXNpY2EuIn0sInE1YyI6eyJ0IjoiZm9ybXVsYSIsImFjYyI6WyI9TUFJw5pTQ1VMQShCNSkiXSwib2siOiJJc3NvISBSZXN1bHRhZG86IERJRUdPIEFMVkVTIFBFUkVJUkEuIn0sInE1ZCI6eyJ0IjoiZm9ybXVsYSIsImNpIjp0cnVlLCJhY2MiOlsiPVRFWFRPKEYzO1wiMCwwXCIpIiwiPVRFWFRPKEYzO1wiIzAsMFwiKSJdLCJtaXNzIjpbeyJmIjoiPVRFWFRPKEYzOzAsMCkiLCJtIjoiTyBmb3JtYXRvIHByZWNpc2EgZmljYXIgZW50cmUgYXNwYXM6IFwiMCwwXCIuIn1dLCJvayI6Iklzc28hIFJlc3VsdGFkbzogNSw1IChjb21vIHRleHRvKS4ifSwicTVlIjp7InQiOiJudW0iLCJ2IjowLjA2MjUsInRvbCI6MC4wMDYsIm9rIjoiMiDDtyAzMiA9IDAsMDYyNS4gTyBmb3JtYXRvIFwiMCVcIiBtb3N0cmEgNiUuIn0sInE1ZiI6eyJ0IjoidGV4dCIsImFjYyI6WyJkZXplbWJybyJdLCJvayI6Iklzc28hIEN1cnNvcyFFMyDDqSBvIHTDqXJtaW5vIGRlIEFuaW1hw6fDo28gMkQ6IDAxLzEyLzIwMjYuIn0sInE1ZyI6eyJ0IjoiZm9ybXVsYSIsImNpIjp0cnVlLCJhY2MiOlsiPVRFWFRPKEN1cnNvcyFEMztcImRkXCIpJlwiIGRlIFwiJlRFWFRPKEN1cnNvcyFEMztcIm1tbW1cIikiLCI9VEVYVE8oQ3Vyc29zIUQzO1wiZGQgXCJcImRlXCJcIiBtbW1tXCIpIiwiPVRFWFRPKEN1cnNvcyFEMztcImRkIFxcZFxcZSBtbW1tXCIpIiwiPVRFWFRPKEN1cnNvcyFEMztcImRkXCJcIiBkZSBcIlwibW1tbVwiKSJdLCJtaXNzIjpbeyJmIjoiPVRFWFRPKEN1cnNvcyFEMztcImRkIGRlIG1tbW1cIikiLCJtIjoiQ3VpZGFkbzogZGVudHJvIGRvIGZvcm1hdG8sIOKAnGTigJ0gZSDigJxl4oCdIHZpcmFtIGPDs2RpZ29zIGRlIGRhdGEuIEp1bnRlIHBlZGHDp29zIGNvbSAmYW1wOyBvdSB1c2UgYXNwYXMgZG9icmFkYXMgZW0gdm9sdGEgZG8g4oCcZGXigJ0uIn1dLCJvayI6Iklzc28hIFJlc3VsdGFkbzogMDQgZGUgYWdvc3RvLiJ9LCJxNWgiOnsidCI6InRleHQiLCJhY2MiOlsiSk/Dg08gVklDVE9SIEJFWkVSUkEiXSwib2siOiJJc3NvISJ9LCJxNWkiOnsidCI6Im51bSIsInYiOjkuNywidG9sIjowLjAwMSwibWlzcyI6W3sidiI6OS42NjY3LCJ0b2wiOjAuMDA1LCJtIjoiQSBjb2x1bmEgUyBwcmVjaXNhIHVzYXIgYSBtw6lkaWEgasOhIGFycmVkb25kYWRhIChjb2x1bmEgTSksIGNvbSBmb3JtYXRvIFwiMCwwXCIuIn1dLCJvayI6IkdhYnJpZWxhOiA5LDcuIn0sInE1aiI6eyJ0IjoidGV4dCIsImFjYyI6WyI2OSUiLCI2OSAlIl0sIm1pc3MiOlt7ImEiOiI2OCw3NSUiLCJtIjoiUXVhc2UhIE8gZm9ybWF0byBcIjAlXCIgbW9zdHJhIGEgcG9yY2VudGFnZW0gPGI+c2VtIGNhc2FzIGRlY2ltYWlzPC9iPi4ifSx7ImEiOiIwLDY4NzUiLCJtIjoiQXBhcmVjZXUgbyBuw7ptZXJvIGNydS4gVXNlIFRFWFRPKE7igKY7XCIwJVwiKS4ifV0sIm9rIjoiRGllZ286IDY4LDc1JSB2aXJhIG8gdGV4dG8g4oCcNjkl4oCdLiJ9LCJxNWsiOnsidCI6InRleHQiLCJhY2MiOlsiMDQgZGUgYWdvc3RvIGRlIDIwMjYiLCI0IGRlIGFnb3N0byBkZSAyMDI2Il0sIm9rIjoiQ2FybGEgKEFuaW1hw6fDo28gMkQpIGNvbWXDp291IGVtIDA0IGRlIGFnb3N0byBkZSAyMDI2LiJ9LCJxNWwiOnsidCI6InRleHQiLCJhY2MiOlsiMDQgZGUgZGV6ZW1icm8gZGUgMjAyNiIsIjQgZGUgZGV6ZW1icm8gZGUgMjAyNiJdLCJvayI6IkFuYSAoSW5mb3Jtw6F0aWNhIELDoXNpY2EpIHRlcm1pbm91IGVtIDA0IGRlIGRlemVtYnJvIGRlIDIwMjYuIn0sInE1bSI6eyJ0IjoidGV4dCIsImFjYyI6WyJTQy0xMDE1LTIwMjYiXSwibWlzcyI6W3siYSI6IlNDLTEwMTUtNDYzNTciLCJtIjoiQXBhcmVjZXUgbyBuw7ptZXJvIOKAnGNydeKAnSBkYSBkYXRhISBVc2UgQU5PKOKApikgcGFyYSBwZWdhciBzw7MgbyBhbm8uIn0seyJhIjoiU0MxMDE1LTIwMjYiLCJtIjoiRmFsdG91IG8gdHJhw6dvIGRlcG9pcyBkZSBTQy4ifV0sIm9rIjoiSXNzbyEgQ2FkYSBjZXJ0aWZpY2FkbyB0ZW0gdW0gY8OzZGlnbyDDum5pY28uIn0sInE1biI6eyJ0IjoibnVtIiwidiI6MjMsIm1pc3MiOlt7InYiOjIyLCJtIjoiQ29udGUgZGUgbm92bywgaW5jbHVpbmRvIGEgY29sdW5hIEEuIn1dLCJvayI6IkRlIEEgYXTDqSBXIHPDo28gMjMgY29sdW5hczogOCBkZSBkYWRvcyBlIDE1IGNhbGN1bGFkYXMgcG9yIHZvY8OqISJ9LCJyMSI6eyJ0IjoibnVtIiwidiI6MTUsIm9rIjoiRXguOiA9Q09OVC5WQUxPUkVTKEJhc2UhQTI6QTE2KSJ9LCJyMiI6eyJ0IjoibnVtIiwidiI6MTAsIm9rIjoiRXguOiA9Q09OVC5TRShCYXNlIU8yOk8xNjtcIkFQUk9WQURPXCIpIn0sInIzIjp7InQiOiJudW0iLCJ2Ijo1LCJvayI6IkV4LjogPUNPTlQuU0UoQmFzZSFPMjpPMTY7XCJSRVBST1ZBRE9cIikifSwicjQiOnsidCI6Im51bSIsInYiOjAuNjY2NjY2NjY2NjY2NjY2NiwidG9sIjowLjAwNTEsIm9rIjoiMTAgw7cgMTUgPSA2Niw3JS4ifSwicjUiOnsidCI6Im51bSIsInYiOjcuOSwidG9sIjowLjAwMSwibWlzcyI6W3sidiI6Ny44OCwidG9sIjowLjAwNSwibSI6IkZhbHRhIGFycmVkb25kYXIgY29tIDEgY2FzYSBkZWNpbWFsLiJ9XSwib2siOiJFeC46ID1BUlJFRChNw4lESUEoQmFzZSFNMjpNMTYpOzEpIn0sInI2Ijp7InQiOiJudW0iLCJ2Ijo5LjcsInRvbCI6MC4wMDEsIm1pc3MiOlt7InYiOjkuNjY2NywidG9sIjowLjAwNSwibSI6IlVzZSBhIGNvbHVuYSBkYXMgbcOpZGlhcyBhcnJlZG9uZGFkYXMgKE0pLiJ9XSwib2siOiJFeC46ID1Nw4FYSU1PKEJhc2UhTTI6TTE2KSJ9LCJyNyI6eyJ0IjoidGV4dCIsImFjYyI6WyJHYWJyaWVsYSBGcmVpdGFzIiwiR0FCUklFTEEgRlJFSVRBUyJdLCJvayI6IkV4LjogPcONTkRJQ0UoQmFzZSFCMjpCMTY7Q09SUkVTUChNw4FYSU1PKEJhc2UhTTI6TTE2KTtCYXNlIU0yOk0xNjswKSkifSwicjgiOnsidCI6Im51bSIsInYiOjAuNjg3NSwidG9sIjowLjAwNTEsIm9rIjoiRXguOiA9TcONTklNTyhCYXNlIU4yOk4xNikuIMOJIGEgZG8gRGllZ28uIn0sInI5Ijp7InQiOiJudW0iLCJ2IjozLCJvayI6IkV4LjogPUNPTlQuU0VTKEJhc2UhRDI6RDE2O1wiSW5mb3Jtw6F0aWNhIELDoXNpY2FcIjtCYXNlIU8yOk8xNjtcIkFQUk9WQURPXCIpIn0sInIxMCI6eyJ0IjoibnVtIiwidiI6NCwib2siOiJJc3NvISJ9LCJyMTEiOnsidCI6Im51bSIsInYiOjMsIm9rIjoiMyArIDQgKyAzID0gMTAuIEJhdGUgY29tIG8gdG90YWwgZGUgYXByb3ZhZG9zISJ9LCJyMTIiOnsidCI6Im51bSIsInYiOjEwLCJtaXNzIjpbeyJ2IjoxNSwibSI6IlRvZG9zIHJlY2ViZW0gY2VydGlmaWNhZG8gZGUgY29uY2x1c8Ojbz8gUGVuc2UgZW0gcXVlbSBwYXNzYSBwZWxvIGZpbHRyby4ifV0sIm9rIjoiU8OzIG9zIGFwcm92YWRvcyByZWNlYmVtIGNlcnRpZmljYWRvOiAxMC4ifSwiYzdxMSI6eyJ0IjoidGV4dCIsImRpbXMiOnRydWUsImFjYyI6WyIyOTd4MjEwIl0sIm1pc3MiOlt7ImEiOiIyMTB4Mjk3IiwibSI6IkFzc2ltIGZpY2FyaWEgZW0gcMOpLiDigJxEZWl0YWRv4oCdIMOpIGNvbSBvIGxhZG8gbWFpb3IgbmEgbGFyZ3VyYS4ifV0sIm9rIjoiSXNzbyEgQTQgZGVpdGFkbyAocGFpc2FnZW0pLiJ9LCJjN3EyIjp7InQiOiJjaG9pY2UiLCJjIjoyLCJvayI6Iklzc28hIFR1ZG8gcXVlIG11ZGEgZGUgdW0gY2VydGlmaWNhZG8gcGFyYSBvdXRybyB2ZW0gZG8gRXhjZWwsIHBlbG8gV29yZC4ifSwiYzdxMyI6eyJ0IjoiY2hvaWNlIiwiYyI6MSwib2siOiJJc3NvISJ9LCJjN3E0Ijp7InQiOiJjaG9pY2UiLCJjIjowLCJvayI6Iklzc28hIFBORyDDqSB1bWEgaW1hZ2VtIGRlIGJvYSBxdWFsaWRhZGUgcXVlIG8gV29yZCBhY2VpdGEgYmVtLiJ9LCJ3MSI6eyJ0IjoiY2hvaWNlIiwiYyI6MSwib2siOiJJc3NvISBPIGNhYmXDp2FsaG8gc2UgcmVwZXRlIGVtIHRvZGFzIGFzIHDDoWdpbmFzIGUgbsOjbyBhdHJhcGFsaGEgYSBkaWdpdGHDp8Ojby4ifSwidzIiOnsidCI6Im51bSIsInYiOjEwLCJtaXNzIjpbeyJ2IjoxNSwibSI6IkFpbmRhIGVzdMOjbyB0b2RvcyBvcyBhbHVub3M6IGZhbHRvdSBvIGZpbHRybyBTaXR1YWNhbyBpZ3VhbCBhIEFQUk9WQURPLiJ9LHsidiI6NSwibSI6IlZvY8OqIGZpbHRyb3Ugb3MgcmVwcm92YWRvcy4gTyBjZXJ0aWZpY2FkbyBkZSBjb25jbHVzw6NvIMOpIHBhcmEgb3MgQVBST1ZBRE9TLiJ9XSwib2siOiJJc3NvISBCYXRlIGNvbSBhIHBlcmd1bnRhIDEyIGRvIFJlc3Vtby4ifSwidzMiOnsidCI6InRleHQiLCJhY2MiOlsiRURVQVJEQSBOT0dVRUlSQSIsIkVkdWFyZGEgTm9ndWVpcmEiXSwibWlzcyI6W3siYSI6IkNBUkxBIE1FTkRFUyBST0NIQSIsIm0iOiJFc3NhIHNlcmlhIGEgM8KqIHNlbSBmaWx0cm8sIG1hcyBlbGEgw6kgYSAywqogYXByb3ZhZGEuIFNldSBmaWx0cm8gZXN0w6EgYXRpdm8/In0seyJhIjoiQ2FybGEgTWVuZGVzIFJvY2hhIiwibSI6IkVzc2Egc2VyaWEgYSAzwqogc2VtIGZpbHRybywgbWFzIGVsYSDDqSBhIDLCqiBhcHJvdmFkYS4gU2V1IGZpbHRybyBlc3TDoSBhdGl2bz8ifV0sIm9rIjoiSXNzbyEgQW5hLCBDYXJsYSBlIEVkdWFyZGEgc8OjbyBhcyB0csOqcyBwcmltZWlyYXMgYXByb3ZhZGFzLiJ9LCJ3NCI6eyJ0IjoidGV4dCIsImFjYyI6WyI3NSUiLCI3NSAlIl0sIm1pc3MiOlt7ImEiOiIwLDc1IiwibSI6IlZvY8OqIGluc2VyaXUgbyBjYW1wbyBGcmVxdWVuY2lhLiBUcm9xdWUgcG9yIEZyZXFfVHh0LiJ9LHsiYSI6IjAuNzUiLCJtIjoiVm9jw6ogaW5zZXJpdSBvIGNhbXBvIEZyZXF1ZW5jaWEuIFRyb3F1ZSBwb3IgRnJlcV9UeHQuIn1dLCJvayI6Iklzc28hIn0sInc1Ijp7InQiOiJ0ZXh0IiwiYWNjIjpbIjA2IGRlIGFnb3N0byBkZSAyMDI2IiwiNiBkZSBhZ29zdG8gZGUgMjAyNiJdLCJtaXNzIjpbeyJhIjoiOC82LzIwMjYiLCJtIjoiRXNzYSDDqSBhIGRhdGEgbm8gZm9ybWF0byBhbWVyaWNhbm86IHZvY8OqIHVzb3UgbyBjYW1wbyBJbmljaW8uIFRyb3F1ZSBwb3IgSW5pY2lvX1R4dC4ifV0sIm9rIjoiSXNzbyEgSm/Do28gZmF6IE1vZGVsYWdlbSAzRC4ifSwidzYiOnsidCI6Im51bSIsInYiOjEwLCJtaXNzIjpbeyJ2IjoxNSwibSI6Ik8gZmlsdHJvIGRlIGFwcm92YWRvcyBuw6NvIGZvaSBhcGxpY2Fkby4ifV0sIm9rIjoiVW0gY2VydGlmaWNhZG8gcGFyYSBjYWRhIGFwcm92YWRvLiJ9LCJiMSI6eyJ0IjoibnVtIiwidiI6NSwib2siOiJCYXRlIGNvbSBhIHBlcmd1bnRhIDMgZG8gUmVzdW1vISJ9LCJiMiI6eyJ0IjoidGV4dCIsImFjYyI6WyJMYXJpc3NhIEZlaXRvc2EiLCJMQVJJU1NBIEZFSVRPU0EiXSwib2siOiJNw6lkaWEgOSwwLCBtYXMgZnJlcXXDqm5jaWEgZGUgNzIlLiJ9LCJiMyI6eyJ0IjoidGV4dCIsImFjYyI6WyI2OSUiLCI2OSAlIl0sIm1pc3MiOlt7ImEiOiIwLDY4NzUiLCJtIjoiVXNlIG8gY2FtcG8gRnJlcV9UeHQuIn1dLCJvayI6Iklzc28hIFZvY8OqIHZlbmNldSBvIGNoZWbDo28hIn19";
+var KEY = {};
+try { KEY = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(KEY_B64), function (c) { return c.charCodeAt(0); }))); }
+catch (e) { console.error('Gabarito não carregou', e); }
+
+/* ============ CONTEÚDO ============ */
+function H(h) { return { h: h }; }
+function Q(o) { return { q: o }; }
+function C(id, t) { return { c: { id: id, t: t } }; }
+
+var LAB = '<div class="lab">🧪 <b>Laboratório:</b> teste as fórmulas do treino numa célula vazia longe da tabela, por exemplo <b>Z2</b> da aba Base. Quando terminar a fase, apague os testes: a planilha da mala direta não pode ter “lixo”.</div>';
+
+var TAB_CURSOS = '<div class="tw"><table><thead><tr><th>Curso</th><th>Carga_Horaria</th><th>Aulas</th><th>Inicio</th><th>Termino</th></tr></thead><tbody><tr><td>Informática Básica</td><td>64</td><td>32</td><td>05/08/2026</td><td>04/12/2026</td></tr><tr><td>Animação 2D</td><td>32</td><td>16</td><td>04/08/2026</td><td>01/12/2026</td></tr><tr><td>Modelagem 3D</td><td>32</td><td>16</td><td>06/08/2026</td><td>03/12/2026</td></tr></tbody></table></div>';
+
+var TAB_ALUNOS = (function () {
+  var linhas = document.getElementById('t-alunos').value.split('\n');
+  var h = '<div class="tw"><table><thead><tr><th>Linha</th>' + linhas[0].split('\t').map(function (c, i) { return '<th>' + String.fromCharCode(65 + i) + ' · ' + c + '</th>'; }).join('') + '</tr></thead><tbody>';
+  for (var i = 1; i < linhas.length; i++) h += '<tr><td class="c">' + (i + 1) + '</td>' + linhas[i].split('\t').map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+  return h + '</tbody></table></div>';
+})();
+
+function missao(rows) {
+  return '<div class="tw"><table><thead><tr><th>Col.</th><th>Título (linha 1)</th><th>O que calcular</th><th>Use o que treinou em…</th></tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr><td class="c">' + r[0] + '</td><td><code>' + r[1] + '</code></td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>'; }).join('') +
+    '</tbody></table></div>';
+}
+
+var ARRASTAR = '<div class="box"><b>Como “arrastar” a fórmula:</b> clique na célula da linha 2, pare o mouse no <b>quadradinho verde</b> do canto inferior direito (a alça de preenchimento) e arraste até a linha 16. Ou dê <b>duplo clique</b> nele. O Excel troca sozinho o número da linha (2, 3, 4…) para cada aluno.</div>';
+
+var FASES = [
+/* ---------------- FASE 1 ---------------- */
+{ id:'f1', n:1, icon:'🧰', nome:'Montando a base', curto:'Base', badge:'Organizador(a)', req:[],
+  sub:'Prepare a planilha e aprenda a “falar” com as células.',
+  items:[
+H('<div class="story">📣 <b>Sua missão:</b> o semestre está acabando e a Secretaria de Cultura precisa entregar os <b>certificados de conclusão</b> dos cursos livres. Fazer um por um, digitando nome, curso, datas e notas, dá muito trabalho e abre espaço para erro. Você vai automatizar tudo: o <b>Excel</b> guarda os dados, o <b>Canva</b> cuida da aparência e o <b>Word</b> junta os dois.</div>' +
+  '<h3>Passo 1 · Crie o arquivo</h3><ol><li>Abra um arquivo novo no Excel e salve como <code>Certificados_SeuNome.xlsx</code>.</li><li>Dê duplo clique no nome da primeira aba e renomeie para <b>Base</b>.</li><li>Clique no <b>+</b> ao lado das abas para criar mais duas: <b>Cursos</b> e <b>Resumo</b>.</li></ol>'),
+C('c1a', 'Criei o arquivo e as três abas: <b>Base</b>, <b>Cursos</b> e <b>Resumo</b>.'),
+H('<h3>Passo 2 · Aba Cursos</h3><p>Clique na célula <b>A1</b> da aba <b>Cursos</b>, aperte o botão verde e cole com <b>Ctrl+V</b>.</p><button class="cp" data-src="cursos">📋 Copiar dados dos cursos</button>' + TAB_CURSOS),
+C('c1b', 'Colei os dados dos cursos a partir da célula <b>A1</b> da aba Cursos.'),
+H('<h3>Passo 3 · Aba Base</h3><p>Clique em <b>A1</b> da aba <b>Base</b> e cole os dados dos alunos. Eles vão ocupar as colunas <b>A até H</b>.</p><button class="cp" data-src="alunos">📋 Copiar dados dos alunos</button>' + TAB_ALUNOS),
+C('c1c', 'Colei os dados dos alunos a partir da célula <b>A1</b> da aba Base.'),
+H('<div class="learn"><h2>📘 Aprenda: o endereço de uma célula</h2><p>Toda célula tem um “endereço”: <b>a letra da coluna + o número da linha</b>. É assim que as fórmulas encontram os dados.</p>' +
+  '<div class="tw" style="max-width:420px"><table class="grid"><thead><tr><th class="rh"></th><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead><tbody><tr><td class="rh">1</td><td></td><td></td><td></td><td></td></tr><tr><td class="rh">2</td><td></td><td></td><td></td><td></td></tr><tr><td class="rh">3</td><td></td><td class="hl">B3</td><td></td><td></td></tr></tbody></table></div>' +
+  '<p>Na figura, a célula marcada é a <b>B3</b>: coluna <b>B</b>, linha <b>3</b>. Na nossa aba Base, a <b>linha 1</b> tem os títulos, então o primeiro aluno está na <b>linha 2</b>.</p>' +
+  '<p><b>Intervalo</b> é um pedaço da planilha. <code>E2:G2</code> quer dizer “de E2 até G2”, ou seja, E2, F2 e G2.</p></div>'),
+Q({ id:'q1a', tag:'1', k:'text', p:'Olhe sua planilha. Na aba Base, o que está escrito na célula <b>D5</b>?', ph:'Digite o que aparece na célula',
+  hints:['Ache a coluna D primeiro: qual informação ela guarda? Depois desça até a linha 5.', 'Use os números cinza à esquerda da planilha para saber qual é a linha 5. Não conte os alunos: conte as linhas.'] }),
+Q({ id:'q1b', tag:'2', k:'text', p:'Agora o contrário: em que célula está o nome <b>Gabriela Freitas</b>?', ph:'Ex.: A1',
+  hints:['Clique no nome dela na sua planilha. O endereço aparece na <b>Caixa de Nome</b>, à esquerda da barra de fórmulas.', 'O endereço é sempre letra da coluna + número da linha.'] }),
+H('<div class="learn"><h2>📘 Aprenda: a barra de status</h2><p>Quando você seleciona várias células com números, o Excel mostra no <b>rodapé, à direita</b>, a <b>Média</b>, a <b>Contagem</b> e a <b>Soma</b> delas. Isso serve para conferir se os números foram entendidos como números.</p>' +
+  '<div class="box at"><b>Se a Soma não aparecer</b> ou as notas ficarem alinhadas à esquerda, o Excel entendeu as notas como texto. Selecione as colunas E a H e use <i>Dados › Texto para Colunas › Concluir</i>, ou digite de novo.</div></div>'),
+Q({ id:'q1c', tag:'3', k:'num', p:'Selecione o intervalo <b>E2:G2</b> (as três notas da Ana). Qual <b>Soma</b> aparece na barra de status?', ph:'Número',
+  hints:['Clique em E2, segure <b>Shift</b> e clique em G2. Olhe o rodapé da janela do Excel.', 'Se aparecer só “Contagem”, suas notas viraram texto: veja o aviso laranja acima.'] }),
+H('<div class="learn"><h2>📘 Regras de ouro da planilha para mala direta</h2><ul><li>Os títulos ficam <b>só na linha 1</b>, sem um título “bonito” por cima da tabela.</li><li><b>Nada de células mescladas</b> e nada de linhas em branco no meio.</li><li>Cada coluna guarda um tipo de informação, e cada linha é um aluno.</li><li>Cores e bordas são opcionais: o Word ignora.</li></ul></div>'),
+Q({ id:'q1d', tag:'4', k:'choice', p:'Qual destas coisas <b>atrapalha</b> a mala direta?',
+  opts:['Pintar a linha de títulos de azul', 'Mesclar células para pôr um título bonito em cima da tabela', 'Deixar a coluna Nome mais larga', 'Colocar bordas na tabela'],
+  hints:['Releia as regras de ouro: o Word lê a linha 1 como os nomes dos campos.'] })
+]},
+
+/* ---------------- FASE 2 ---------------- */
+{ id:'f2', n:2, icon:'🔎', nome:'Detetive do PROCV', curto:'PROCV', badge:'Detetive do PROCV', req:['f1'],
+  sub:'Ensine o Excel a buscar informações em outra aba.',
+  items:[
+H('<div class="story">🔎 Os dados de cada curso (carga horária, aulas e datas) estão na aba <b>Cursos</b>. Em vez de digitar 15 vezes, você vai ensinar o Excel a <b>procurar</b> essas informações sozinho, com a função <b>PROCV</b> (procura vertical).</div>' + LAB +
+  '<div class="learn"><h2>📘 Exercício 1 · PROCV</h2><p>O PROCV funciona como procurar um nome numa lista telefônica: você diz <b>o que procurar</b>, <b>em qual tabela</b>, e <b>qual coluna</b> da tabela quer de volta.</p>' +
+  '<div class="tw" style="max-width:560px"><table><thead><tr><th>coluna →</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody><tr><td class="c">Cursos</td><td>Curso</td><td>Carga_Horaria</td><td>Aulas</td><td>Inicio</td><td>Termino</td></tr></tbody></table></div>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b> qual é a data de término do curso da Ana (linha 2)?<br>' +
+  '<code class="f big">=PROCV(<span class="c1">D2</span>;<span class="c2">Cursos!$A$2:$E$4</span>;<span class="c3">5</span>;<span class="c4">FALSO</span>)</code> → <span class="res">04/12/2026</span>' +
+  '<ul class="legend"><li><span class="c1">D2</span> <b>o que procurar</b>: o curso da Ana (Informática Básica).</li>' +
+  '<li><span class="c2">Cursos!$A$2:$E$4</span> <b>onde procurar</b>: a tabela da aba Cursos. O <code>Cursos!</code> diz que é em <b>outra aba</b>. Os cifrões <code>$</code> “trancam” o endereço para ele não andar quando você arrastar a fórmula.</li>' +
+  '<li><span class="c3">5</span> <b>qual coluna devolver</b>: Termino é a 5ª coluna da tabela.</li>' +
+  '<li><span class="c4">FALSO</span> <b>busca exata</b>: só aceita o nome igualzinho.</li></ul>' +
+  '<small>No Excel em português os pedaços da função são separados por <b>ponto e vírgula (;)</b>. Se aparecer um número como 46360 no lugar da data, está certo: falta só formatar a célula como <b>Data</b>.</small></div></div>'),
+Q({ id:'q2b', tag:'B', k:'formula', p:'Escreva a fórmula que busca a <b>carga horária</b> do curso do aluno da <b>linha 2</b>.',
+  hints:['Compare com o exemplo A. O que procurar e onde procurar continuam iguais? Então só uma coisa muda.', 'Olhe a tabelinha de colunas acima: em que número de coluna está a Carga_Horaria?'] }),
+Q({ id:'q2c', tag:'C', k:'formula', p:'Agora escreva a fórmula que busca o <b>total de aulas</b> do curso do <b>Diego</b>.',
+  hints:['Em que linha está o Diego? Então em qual célula está o curso dele?', 'Qual o número da coluna Aulas na tabela Cursos?'] }),
+H('<h2>🎯 Missão: colunas I a L (agora é com você)</h2><p>Na aba <b>Base</b>, escreva os títulos abaixo na <b>linha 1</b>, exatamente assim (sem acento e sem espaço: o Word vai usar esses nomes). Faça a fórmula na linha 2 e arraste até a linha 16.</p>' +
+  missao([['I','Carga_Horaria','A carga horária do curso do aluno.','Exercício 1'],['J','Aulas','O total de aulas do curso.','Exercício 1'],['K','Inicio','A data de início do curso. Formate como <i>Data abreviada</i>.','Exercício 1'],['L','Termino','A data de término. Formate como data.','Exercício 1']]) + ARRASTAR),
+C('c2a', 'Escrevi os títulos <code>Carga_Horaria</code>, <code>Aulas</code>, <code>Inicio</code> e <code>Termino</code> em I1, J1, K1 e L1 e arrastei as fórmulas até a linha 16.'),
+Q({ id:'q2d', tag:'🎯', k:'num', p:'Confira na sua planilha: qual valor aparece em <b>I7</b>?', ph:'Número',
+  hints:['Se deu <b>#N/D</b>, o Excel não achou o curso: confira se a tabela tem os mesmos nomes (acentos e espaços) e se o intervalo começa na coluna do Curso.', 'Se o número parece errado, confira o número da coluna dentro do PROCV.'] }),
+Q({ id:'q2e', tag:'🎯', k:'num', p:'E em <b>J12</b>?', ph:'Número',
+  hints:['Se só a primeira linha está certa e as outras não, faltaram os <code>$</code> no intervalo da tabela Cursos.'] }),
+Q({ id:'q2f', tag:'🎯', k:'date', p:'Qual data aparece em <b>K11</b>?', ph:'dd/mm/aaaa',
+  hints:['Apareceu um número grande, tipo 46240? A fórmula está certa! Selecione a coluna e escolha <i>Página Inicial › Número › Data abreviada</i>.'] }),
+Q({ id:'q2g', tag:'🎯', k:'date', p:'E em <b>L4</b>?', ph:'dd/mm/aaaa',
+  hints:['Qual é o curso da linha 4? Confira na aba Cursos se a data bate.'] })
+]},
+
+/* ---------------- FASE 3 ---------------- */
+{ id:'f3', n:3, icon:'🧮', nome:'Calculista', curto:'Contas', badge:'Calculista', req:['f2'],
+  sub:'Média, arredondamento e porcentagem de presença.',
+  items:[
+H(LAB + '<div class="learn"><h2>📘 Exercício 2 · MÉDIA e ARRED</h2><p><b>MÉDIA</b> soma os números e divide pela quantidade. <b>ARRED</b> arredonda: você diz o número e quantas casas decimais quer.</p>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b> a média das três notas da Ana (linha 2).<br>' +
+  '<code class="f big">=MÉDIA(E2:G2)</code> → <span class="res">8,166666…</span><br>' +
+  'Ficou cheio de casas. Para arredondar com <b>1 casa</b>, colocamos a MÉDIA <b>dentro</b> do ARRED:<br>' +
+  '<code class="f big">=ARRED(<span class="c2">MÉDIA(E2:G2)</span>;<span class="c3">1</span>)</code> → <span class="res">8,2</span>' +
+  '<ul class="legend"><li><span class="c2">MÉDIA(E2:G2)</span> o número a arredondar (o Excel calcula primeiro o que está dentro, como abrir uma caixa dentro de outra).</li><li><span class="c3">1</span> quantas casas decimais.</li></ul>' +
+  '<small>No Excel em português a função tem acento: <b>MÉDIA</b>.</small></div></div>'),
+Q({ id:'q3b', tag:'B', k:'formula', p:'Escreva a fórmula da média das três notas do <b>Bruno</b>, sem arredondar.',
+  hints:['Em que linha está o Bruno? As notas ficam sempre nas colunas E, F e G.'] }),
+Q({ id:'q3c', tag:'C', k:'num', p:'No laboratório, calcule a média <b>arredondada com 1 casa</b> do <b>Heitor</b>. Qual valor apareceu?', ph:'Número',
+  hints:['Em que linha está o Heitor? Monte a fórmula igual à segunda do exemplo A, trocando a linha.', 'Seu resultado tem só uma casa depois da vírgula?'] }),
+H('<div class="learn"><h2>📘 Exercício 3 · Conta de frequência</h2><p>Frequência é a porcentagem de aulas em que o aluno <b>esteve presente</b>: (aulas − faltas) ÷ aulas.</p>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b> a Ana teve 32 aulas (J2) e 2 faltas (H2).<br>' +
+  '<code class="f big">=(J2-H2)/J2</code> → <span class="res">0,9375</span>, que formatado como % (botão <b>%</b> da Página Inicial) vira <span class="res">93,75%</span>.' +
+  '<p style="margin:.6em 0 0"><b>Por que os parênteses?</b> O Excel faz divisão antes de subtração. Sem eles, <code>=J2-H2/J2</code> calcularia 32 − (2÷32) = 31,94. Os parênteses mandam fazer a subtração primeiro.</p></div></div>'),
+Q({ id:'q3d', tag:'B', k:'formula', p:'Escreva a fórmula da frequência do <b>Bruno</b>.',
+  hints:['Use o exemplo A como molde. O que muda de um aluno para outro?', 'Todas as células da fórmula precisam ser da linha do Bruno.'] }),
+Q({ id:'q3e', tag:'C', k:'num', pct:true, p:'No laboratório, calcule a frequência do <b>Diego</b>. Quanto deu, em %?', ph:'Ex.: 50%',
+  hints:['Quantas aulas tem o curso do Diego (coluna J) e quantas faltas ele teve (coluna H)?', 'Se deu um número como 0,5, formate como % ou multiplique por 100 de cabeça.'] }),
+H('<h2>🎯 Missão: colunas M e N</h2>' +
+  missao([['M','Media','Média das três notas, arredondada para 1 casa decimal.','Exercício 2'],['N','Frequencia','Percentual de presença. Formate a coluna como %.','Exercício 3']]) + ARRASTAR),
+C('c3a', 'Escrevi <code>Media</code> em M1 e <code>Frequencia</code> em N1, fiz as fórmulas e arrastei até a linha 16.'),
+Q({ id:'q3f', tag:'🎯', k:'num', p:'Qual valor aparece em <b>M13</b>?', ph:'Número',
+  hints:['Confira: sua fórmula da coluna M usa o ARRED com 1 casa?'] }),
+Q({ id:'q3g', tag:'🎯', k:'num', pct:true, p:'E em <b>N9</b>? (em %)', ph:'Ex.: 50%',
+  hints:['Se apareceu um número com vírgula como 0,9…, formate a coluna como %.', 'Se deu um valor pequeno, você calculou a porcentagem de faltas. Releia a fórmula do Exercício 3.'] })
+]},
+
+/* ---------------- FASE 4 ---------------- */
+{ id:'f4', n:4, icon:'🧠', nome:'Juiz das fórmulas', curto:'Decisões', badge:'Juiz(a) das fórmulas', req:['f3'],
+  sub:'Ensine o Excel a tomar decisões com SE e E.',
+  items:[
+H(LAB + '<div class="learn"><h2>📘 Exercício 4 · SE</h2><p>O <b>SE</b> faz uma pergunta e escolhe entre duas respostas:</p>' +
+  '<p><code class="f big">=SE(<span class="c1">teste</span>;<span class="c3">se for verdade</span>;<span class="c4">se for falso</span>)</code></p>' +
+  '<div class="tw" style="max-width:520px"><table><thead><tr><th>Sinal</th><th>Significa</th><th>Sinal</th><th>Significa</th></tr></thead><tbody><tr><td><code>=</code></td><td>igual</td><td><code>&lt;&gt;</code></td><td>diferente</td></tr><tr><td><code>&gt;</code></td><td>maior que</td><td><code>&lt;</code></td><td>menor que</td></tr><tr><td><code>&gt;=</code></td><td>maior ou igual</td><td><code>&lt;=</code></td><td>menor ou igual</td></tr></tbody></table></div>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b> mostrar “Muitas faltas” se o aluno faltou mais de 3 vezes.<br>' +
+  '<code class="f big">=SE(<span class="c1">H2&gt;3</span>;<span class="c3">"Muitas faltas"</span>;<span class="c4">"Ok"</span>)</code> → a Ana tem 2 faltas, então aparece <span class="res">Ok</span>.' +
+  '<br><small>Texto dentro de fórmula vai sempre <b>entre aspas</b>, e aparece exatamente como você escreveu (maiúsculas e acentos também).</small></div></div>'),
+Q({ id:'q4b', tag:'B', k:'formula', p:'Na linha 2, mostre <b>"Nota alta"</b> se a N1 (E2) for maior ou igual a 9; senão, mostre <b>"Normal"</b>.',
+  hints:['Qual é a pergunta (o teste)? Compare a célula E2 com o número 9.', 'Como se escreve “maior ou igual” no Excel? Olhe a tabela de sinais.'] }),
+Q({ id:'q4c', tag:'C', k:'text', p:'Se você copiar a fórmula do exemplo A para a linha 6 (Eduarda), o que vai aparecer?', ph:'Digite o texto',
+  hints:['Quantas faltas a Eduarda tem (coluna H)? Esse número é maior que 3?'] }),
+H('<div class="learn"><h2>📘 Exercício 5 · SE com E (duas condições)</h2><p>Às vezes a decisão depende de <b>duas coisas ao mesmo tempo</b>. A função <b>E</b> junta condições e só dá VERDADEIRO se <b>todas</b> forem verdadeiras.</p>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b> “OK” se a N1 <b>e</b> a N2 forem pelo menos 7; senão, “REFORÇO”.<br>' +
+  '<code class="f big">=SE(<span class="c1">E(E2&gt;=7;F2&gt;=7)</span>;<span class="c3">"OK"</span>;<span class="c4">"REFORÇO"</span>)</code> → Ana tirou 8,5 e 7,0: as duas condições são verdadeiras, então <span class="res">OK</span>.</div></div>'),
+Q({ id:'q4d', tag:'B', k:'text', p:'Se você copiar a fórmula do exemplo A para a linha do <b>Bruno</b>, o que aparece?', ph:'Digite o texto',
+  hints:['Veja as notas N1 e N2 do Bruno. As <b>duas</b> são pelo menos 7?'] }),
+Q({ id:'q4e', tag:'C', k:'formula', p:'Na linha 2, mostre <b>"SIM"</b> se a N1 (E2) for maior ou igual a 8 <b>e</b> as faltas (H2) forem menores que 3; senão, <b>"NÃO"</b>.',
+  hints:['Escreva primeiro as duas condições separadas. Depois coloque as duas dentro do E( ; ).', 'Depois, coloque o E(...) no lugar do teste do SE, como no exemplo A.'] }),
+H('<div class="learn"><h2>📘 Exercício 6 · SE dentro de SE (escada)</h2><p>Quando há <b>mais de duas</b> respostas possíveis, colocamos um SE no lugar do “se for falso” de outro SE. Pense numa escada: teste do maior para o menor.</p>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b> classificar a N1: 9 ou mais é “A”, 7 ou mais é “B”, abaixo disso é “C”.<br>' +
+  '<code class="f big">=SE(E2&gt;=9;"A";<span class="c2">SE(E2&gt;=7;"B";"C")</span>)</code> → Ana tem 8,5: não é ≥ 9, então vai para o segundo SE; é ≥ 7, então <span class="res">B</span>.' +
+  '<br><small>Repare que no final há <b>dois</b> parênteses fechando: um para cada SE.</small></div></div>'),
+Q({ id:'q4f', tag:'B', k:'text', p:'Usando a fórmula do exemplo A, qual letra o <b>Heitor</b> recebe?', ph:'Letra',
+  hints:['Qual é a N1 do Heitor? Siga a escada: é ≥ 9? Não? Então é ≥ 7?'] }),
+Q({ id:'q4g', tag:'C', k:'formula', p:'Classifique as faltas da linha 2 (H2): <b>0</b> faltas → <b>"Perfeito"</b>; até <b>2</b> faltas → <b>"Bom"</b>; mais que isso → <b>"Atenção"</b>.',
+  hints:['Serão dois SE, um dentro do outro. Qual é o primeiro degrau da escada (o caso mais exigente)?', 'O segundo SE entra no lugar do “se for falso” do primeiro. Conte os parênteses no final.'] }),
+H('<h2>🎯 Missão: colunas O, P e Q</h2>' +
+  missao([['O','Situacao','<b>APROVADO</b> se a média for pelo menos 7 <b>e</b> a frequência for pelo menos 75%. Senão, <b>REPROVADO</b> (em maiúsculas).','Exercício 5'],
+          ['P','Conceito','Reprovado: “-”. Média a partir de 9: <b>Excelente</b>. A partir de 8: <b>Ótimo</b>. Abaixo disso: <b>Bom</b>.','Exercício 6'],
+          ['Q','Aluno','“a aluna” se o Genero for F, ou “o aluno” se for M. Isso deixa o texto do certificado certinho.','Exercício 4']]) +
+  '<div class="box">💡 No Excel, 75% pode ser escrito como <code>75%</code> ou <code>0,75</code>.</div>'),
+C('c4a', 'Escrevi <code>Situacao</code>, <code>Conceito</code> e <code>Aluno</code> em O1, P1 e Q1, fiz as fórmulas e arrastei até a linha 16.'),
+Q({ id:'q4h', tag:'🎯', k:'text', p:'O que aparece em <b>O12</b>?', ph:'Digite o texto',
+  hints:['Olhe a média <b>e</b> a frequência dessa aluna. As duas passam no critério?'] }),
+Q({ id:'q4i', tag:'🎯', k:'text', p:'E em <b>O16</b>?', ph:'Digite o texto',
+  hints:['Veja a frequência da Raquel com atenção. Seu teste usa “maior que” ou “maior ou igual”?'] }),
+Q({ id:'q4j', tag:'🎯', k:'text', p:'O que aparece em <b>P10</b>?', ph:'Digite o texto',
+  hints:['Primeiro degrau: o aluno foi reprovado? (olhe a coluna O). Se não, siga a escada pela média.', 'Confira se os testes usam “maior ou igual” (&gt;=).'] }),
+Q({ id:'q4k', tag:'🎯', k:'text', p:'E em <b>Q16</b>?', ph:'Digite o texto',
+  hints:['Qual é o Genero (coluna C) dessa linha?'] })
+]},
+
+/* ---------------- FASE 5 ---------------- */
+{ id:'f5', n:5, icon:'✍️', nome:'Redator do Excel', curto:'Textos', badge:'Redator(a)', req:['f4'],
+  sub:'Prepare os textos que o Word vai usar.',
+  items:[
+H('<div class="box"><b>Por que precisamos de colunas de texto?</b> O Word lê o <b>valor real</b> da célula, não a formatação. Sem elas, a frequência sairia como <code>0,9375</code> e a data como <code>12/4/2026</code> (no formato americano!). Por isso vamos criar versões “prontas” em texto.</div>' + LAB +
+  '<div class="learn"><h2>📘 Exercício 7 · Juntar textos (&amp;) e MAIÚSCULA</h2><p>O <b>&amp;</b> (e comercial) “cola” textos e células. Espaços e pontuação vão entre aspas. <b>MAIÚSCULA</b> transforma o texto em letras grandes.</p>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplos resolvidos:</b><br>' +
+  '<code class="f">="Matrícula: "&amp;A2</code> → <span class="res">Matrícula: 1001</span><br>' +
+  '<code class="f">=MAIÚSCULA(B2)</code> → <span class="res">ANA BEATRIZ LIMA</span></div></div>'),
+Q({ id:'q5b', tag:'B', k:'formula', p:'Junte o nome (B3) e o curso (D3) com <b>" - "</b> no meio, para ficar: <i>Bruno Henrique Sousa - Informática Básica</i>.',
+  hints:['São três pedaços: a célula do nome, o texto do meio e a célula do curso. O que cola um pedaço no outro?', 'O texto do meio tem espaço, traço e espaço, e precisa ficar entre aspas.'] }),
+Q({ id:'q5c', tag:'C', k:'formula', p:'Escreva a fórmula que mostra o nome do aluno da <b>linha 5</b> todo em maiúsculas.',
+  hints:['Use o segundo exemplo como molde. Em que coluna fica o nome?'] }),
+H('<div class="learn"><h2>📘 Exercício 8 · TEXTO com números</h2><p><b>TEXTO</b> transforma um número em texto do jeito que você quiser mostrar: <code>=TEXTO(número;"formato")</code>.</p>' +
+  '<div class="tw" style="max-width:520px"><table><thead><tr><th>Formato</th><th>O que faz</th><th>Exemplo</th></tr></thead><tbody><tr><td><code>"0"</code></td><td>número inteiro</td><td>8,17 → 8</td></tr><tr><td><code>"0,0"</code></td><td>1 casa decimal</td><td>8,17 → 8,2</td></tr><tr><td><code>"0%"</code></td><td>porcentagem sem casas</td><td>0,9375 → 94%</td></tr></tbody></table></div>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplo resolvido:</b><br><code class="f">=TEXTO(E2;"0,0")</code> → <span class="res">8,5</span> (agora é texto, e o Word vai mostrar igualzinho)</div></div>'),
+Q({ id:'q5d', tag:'B', k:'formula', p:'Mostre a nota <b>N2 do Bruno</b> como texto com 1 casa decimal.',
+  hints:['Em que coluna fica a N2? E em que linha está o Bruno?', 'O formato vai entre aspas, e no Brasil o decimal é vírgula.'] }),
+Q({ id:'q5e', tag:'C', k:'num', pct:true, p:'No laboratório, o que aparece com <code>=TEXTO(H2/J2;"0%")</code>?', ph:'Ex.: 50%',
+  hints:['H2/J2 é faltas ÷ aulas da Ana. Quanto é 2 ÷ 32?', 'O formato "0%" multiplica por 100 e arredonda para inteiro.'] }),
+H('<div class="learn"><h2>📘 Exercício 9 · TEXTO com datas e ANO</h2><p>Datas também podem virar texto. Atenção: no Excel em <b>português</b>, ano é <code>aaaa</code> (e não <code>yyyy</code>).</p>' +
+  '<div class="tw" style="max-width:520px"><table><thead><tr><th>Código</th><th>Mostra</th><th>Para 05/08/2026</th></tr></thead><tbody><tr><td><code>dd</code></td><td>dia com 2 dígitos</td><td>05</td></tr><tr><td><code>mm</code></td><td>mês em número</td><td>08</td></tr><tr><td><code>mmmm</code></td><td>mês por extenso</td><td>agosto</td></tr><tr><td><code>aaaa</code></td><td>ano com 4 dígitos</td><td>2026</td></tr></tbody></table></div>' +
+  '<div class="ex"><span class="lbl">A</span><b>Exemplos resolvidos</b> (usando a data de início de Informática, em Cursos!D2):<br>' +
+  '<code class="f">=TEXTO(Cursos!D2;"mmmm")</code> → <span class="res">agosto</span><br>' +
+  '<code class="f">=TEXTO(Cursos!D2;"dd")&amp;" de "&amp;TEXTO(Cursos!D2;"mmmm")</code> → <span class="res">05 de agosto</span><br>' +
+  '<code class="f">=ANO(Cursos!D2)</code> → <span class="res">2026</span> (ANO pega só o ano de uma data)</div>' +
+  '<div class="box at"><b>Cuidado com palavras dentro do formato!</b> Letras como “d” e “e” são códigos de data. Para escrever “de” no meio, junte pedaços com <b>&amp;</b>, como no exemplo, ou use aspas <b>dobradas</b>: <code>"dd ""de"" mmmm"</code>. A barra com aspas (<code>\\"</code>) <b>não funciona</b> no Excel.</div></div>'),
+Q({ id:'q5f', tag:'B', k:'text', p:'O que aparece com <code>=TEXTO(Cursos!E3;"mmmm")</code>?', ph:'Digite o texto',
+  hints:['Cursos!E3 é a data de término de qual curso? Que mês é essa data?'] }),
+Q({ id:'q5g', tag:'C', k:'formula', p:'Escreva a data de <b>Cursos!D3</b> no formato <b>04 de agosto</b>.',
+  hints:['Use o segundo exemplo A como molde. Qual célula muda?'] }),
+H('<h2>🎯 Missão: colunas R a W</h2>' +
+  missao([['R','Nome_Maiusc','O nome todo em letras maiúsculas.','Exercício 7'],
+          ['S','Media_Txt','A média (coluna M) como texto com 1 casa: “8,2”.','Exercício 8'],
+          ['T','Freq_Txt','A frequência (coluna N) como texto: “94%”.','Exercício 8'],
+          ['U','Inicio_Txt','Data de início por extenso: “05 de agosto de 2026”.','Exercício 9'],
+          ['V','Termino_Txt','Data de término por extenso.','Exercício 9'],
+          ['W','Codigo','Código de validação: SC-matrícula-ano do término. Ex.: SC-1001-2026.','Exercícios 7 e 9']])),
+C('c5a', 'Escrevi os títulos de R1 a W1, fiz as fórmulas e arrastei até a linha 16.'),
+Q({ id:'q5h', tag:'🎯', k:'text', p:'O que aparece em <b>R11</b>?', ph:'Digite o texto', hints:['Se apareceu #NOME?, confira o acento da função: MAIÚSCULA.'] }),
+Q({ id:'q5i', tag:'🎯', k:'num', p:'E em <b>S8</b>?', ph:'Digite o texto', hints:['A coluna S deve partir da média já arredondada (coluna M).'] }),
+Q({ id:'q5j', tag:'🎯', k:'text', p:'E em <b>T5</b>?', ph:'Digite o texto', hints:['O formato "0%" mostra a porcentagem sem casas decimais.'] }),
+Q({ id:'q5k', tag:'🎯', k:'text', p:'E em <b>U4</b>?', ph:'Digite o texto',
+  hints:['Sua fórmula precisa de três pedaços de data (dia, mês por extenso, ano) e dois “ de ” no meio.', 'Se deu erro ou apareceu “aaaa”, releia o aviso laranja do Exercício 9.'] }),
+Q({ id:'q5l', tag:'🎯', k:'text', p:'E em <b>V2</b>?', ph:'Digite o texto', hints:['É a mesma ideia da coluna U, mas com a data da coluna L.'] }),
+Q({ id:'q5m', tag:'🎯', k:'text', p:'E em <b>W16</b>?', ph:'Digite o texto',
+  hints:['São quatro pedaços colados com &amp;: o texto "SC-", a matrícula, o texto "-" e o ano.', 'Para pegar só o ano de uma data, use a função do Exercício 9.'] }),
+Q({ id:'q5n', tag:'🎯', k:'num', p:'Última conferência: quantas colunas a tabela da aba Base tem agora?', ph:'Número',
+  hints:['Conte as letras do alfabeto de A até a última coluna que você usou.'] }),
+C('c5b', 'Apaguei os testes do laboratório (coluna Z) e salvei a planilha.')
+]},
+
+/* ---------------- FASE 6 ---------------- */
+{ id:'f6', n:6, icon:'📊', nome:'Analista de dados', curto:'Resumo', badge:'Analista', req:['f5'],
+  sub:'Sem exemplo resolvido: agora você mostra o que aprendeu.',
+  items:[
+H('<div class="story">📊 A coordenação quer um resumo da turma. Na aba <b>Resumo</b>, escreva as perguntas na coluna A e responda na coluna B <b>usando fórmulas</b> que buscam os dados na aba Base.</div>' +
+  '<div class="learn"><h2>📘 Lembrete: usar dados de outra aba</h2><p>Assim como no PROCV, para usar células de outra aba escreva o nome da aba com <b>!</b>: <code>Base!M2:M16</code> é a coluna das médias, da linha 2 à 16. Dica: comece a fórmula, clique na aba Base e selecione as células com o mouse. O Excel escreve o endereço para você.</div>' +
+  '<p>As dicas desta fase explicam a função com <b>outro exemplo</b>. Você adapta para a pergunta.</p>'),
+Q({ id:'r1', tag:'1', k:'num', p:'Quantos alunos há na lista?', ph:'Número',
+  hints:['<b>CONT.VALORES</b> conta as células que não estão vazias. Escolha uma coluna que todo aluno tem preenchida.', 'Exemplo de outra situação: <code>=CONT.VALORES(Cursos!A2:A4)</code> conta quantos cursos existem (dá 3).'] }),
+Q({ id:'r2', tag:'2', k:'num', p:'Quantos foram <b>aprovados</b>?', ph:'Número',
+  hints:['<b>CONT.SE</b> conta quantas células atendem a uma condição: <code>=CONT.SE(onde procurar;o que contar)</code>.', 'Exemplo: quantos homens há na turma? <code>=CONT.SE(Base!C2:C16;"M")</code>. Qual coluna guarda a situação?'] }),
+Q({ id:'r3', tag:'3', k:'num', p:'Quantos foram <b>reprovados</b>?', ph:'Número', hints:['É a mesma ideia da pergunta 2. O que muda?'] }),
+Q({ id:'r4', tag:'4', k:'num', pct:true, p:'Qual o <b>percentual de aprovação</b>?', ph:'Ex.: 50%',
+  hints:['Percentual = parte ÷ total. Você já calculou as duas coisas nas perguntas 1 e 2: pode usar as células dessas respostas.', 'Depois formate como %.'] }),
+Q({ id:'r5', tag:'5', k:'num', p:'Qual a <b>média geral</b> da turma, com 1 casa decimal?', ph:'Número',
+  hints:['É a média da coluna das médias. Lembra de como arredondar com 1 casa? (Exercício 2)'] }),
+Q({ id:'r6', tag:'6', k:'num', p:'Qual a <b>maior média</b>?', ph:'Número',
+  hints:['<b>MÁXIMO</b> devolve o maior número de um intervalo. Exemplo: <code>=MÁXIMO(Base!H2:H16)</code> mostra o maior número de faltas.'] }),
+Q({ id:'r7', tag:'7', k:'text', p:'<b>Quem</b> teve a maior média?', ph:'Nome completo',
+  hints:['<b>CORRESP</b> descobre em que posição um valor está numa lista. <b>ÍNDICE</b> pega o que está numa posição de outra lista. Juntas, elas “cruzam” duas colunas.', 'Exemplo: o curso de quem tem matrícula 1007: <code>=ÍNDICE(Base!D2:D16;CORRESP(1007;Base!A2:A16;0))</code>. Agora troque: procure a maior média (pergunta 6) na coluna das médias e devolva a coluna dos nomes.'] }),
+Q({ id:'r8', tag:'8', k:'num', pct:true, p:'Qual foi a <b>menor frequência</b>?', ph:'Ex.: 50%',
+  hints:['<b>MÍNIMO</b> é o contrário do MÁXIMO. Não esqueça de formatar como %.'] }),
+Q({ id:'r9', tag:'9', k:'num', p:'Quantos aprovados em <b>Informática Básica</b>?', ph:'Número',
+  hints:['<b>CONT.SES</b> conta com várias condições ao mesmo tempo: <code>=CONT.SES(intervalo1;critério1;intervalo2;critério2)</code>.', 'Exemplo: quantas mulheres fazem Animação 2D? <code>=CONT.SES(Base!C2:C16;"F";Base!D2:D16;"Animação 2D")</code>. Quais são as suas duas condições?'] }),
+Q({ id:'r10', tag:'10', k:'num', p:'Quantos aprovados em <b>Animação 2D</b>?', ph:'Número', hints:['Copie a fórmula da pergunta 9 e troque só o curso.'] }),
+Q({ id:'r11', tag:'11', k:'num', p:'Quantos aprovados em <b>Modelagem 3D</b>?', ph:'Número', hints:['Some as respostas 9, 10 e 11: tem que dar o total de aprovados.'] }),
+Q({ id:'r12', tag:'12', k:'num', p:'Quantos certificados a mala direta vai gerar?', ph:'Número', hints:['Pense: quem recebe o certificado de conclusão?'] }),
+H('<div class="box ok"><b>Bônus visual:</b> use <i>Página Inicial › Formatação Condicional › Realçar Regras das Células › É Igual a</i> na coluna <b>Situacao</b>: APROVADO em verde e REPROVADO em vermelho.</div>'),
+C('c6a', 'Respondi o Resumo com <b>fórmulas</b> (não digitei os números) e salvei a planilha.')
+]},
+
+/* ---------------- FASE 7 ---------------- */
+{ id:'f7', n:7, icon:'🎨', nome:'Designer', curto:'Canva', badge:'Designer', req:['f6'],
+  sub:'Crie a arte do certificado, sem os dados dos alunos.',
+  items:[
+H('<h2>Faça no Canva</h2><ol><li>Clique em <b>Criar design › Tamanho personalizado</b>: <b>297 × 210 mm</b> (A4 deitado).</li><li>Crie a arte com:<ul><li>uma <b>moldura</b> ou borda decorativa;</li><li>o título <b>CERTIFICADO DE CONCLUSÃO</b>;</li><li>o nome <b>Secretaria de Cultura do Eusébio</b> (e um logotipo, se tiver);</li><li>duas <b>linhas de assinatura</b> embaixo: “Professor(a)” e “Coordenação”.</li></ul></li><li><b>Deixe o meio vazio!</b> Reserve mais ou menos ⅓ da página.</li><li>Use cores suaves no centro, para o texto ficar legível.</li><li>Baixe em <b>Compartilhar › Baixar › PNG</b> (qualidade máxima) e salve como <code>fundo_certificado.png</code>.</li></ol>'),
+C('c7a', 'Criei o design com tamanho personalizado no Canva.'),
+Q({ id:'c7q1', tag:'1', k:'text', p:'Quais medidas você usou? Escreva <b>largura x altura</b>, em mm.', ph:'Ex.: 100 x 50', hints:['A4 tem 210 mm × 297 mm. “Deitado” quer dizer que o lado maior fica na largura.'] }),
+Q({ id:'c7q2', tag:'2', k:'choice', p:'O que <b>NÃO</b> pode estar na arte do Canva?', opts:['A moldura', 'O título CERTIFICADO DE CONCLUSÃO', 'O nome do aluno e o curso', 'As linhas de assinatura'],
+  hints:['O que muda de um certificado para outro? Quem cuida dessa parte?'] }),
+Q({ id:'c7q3', tag:'3', k:'choice', p:'Por que deixar o meio da arte vazio?', opts:['Para economizar tinta na impressão', 'Porque é ali que o Word vai escrever o texto de cada aluno', 'Porque o Canva não deixa escrever no meio', 'Para a arte ficar mais leve'],
+  hints:['Lembre da divisão de tarefas: Canva = aparência, Word = texto que muda.'] }),
+Q({ id:'c7q4', tag:'4', k:'choice', p:'Em que formato você baixou a arte?', opts:['PNG', 'MP4', 'GIF animado', 'PPTX'], hints:['Precisamos de uma imagem parada e de boa qualidade.'] }),
+C('c7b', 'Baixei a arte e salvei como <code>fundo_certificado.png</code>.')
+]},
+
+/* ---------------- FASE 8 ---------------- */
+{ id:'f8', n:8, icon:'📝', nome:'Mestre da mala direta', curto:'Word', badge:'Mestre da mala direta', req:['f7'],
+  sub:'Junte a arte e os dados e gere todos os certificados.',
+  items:[
+H('<h2>Passo 1 · Prepare a página</h2><ol><li>Novo documento em branco. Em <b>Layout › Orientação</b>, escolha <b>Paisagem</b>. Em <b>Tamanho</b>, deixe <b>A4</b>.</li><li>Dê dois cliques no topo da página para abrir o <b>cabeçalho</b>.</li><li>Com o cabeçalho aberto, use <b>Inserir › Imagens</b> e escolha <code>fundo_certificado.png</code>.</li><li>Clique na imagem › <b>Layout da imagem › Atrás do texto</b>.</li><li>Em <b>Formato da Imagem › Tamanho</b>, coloque <b>21 cm</b> de altura e <b>29,7 cm</b> de largura e arraste até cobrir a página inteira (ou em <i>Posição › Mais opções</i>, 0 cm em relação à <b>Página</b>).</li><li>Clique em <b>Fechar Cabeçalho e Rodapé</b>.</li></ol>'),
+Q({ id:'w1', tag:'1', k:'choice', p:'Onde fica a imagem de fundo, e por quê?', opts:['No meio do texto, para ficar fácil de mover', 'No cabeçalho, atrás do texto: não sai do lugar e se repete em todos os certificados', 'No rodapé, na frente do texto', 'Como marca d\'água de texto'],
+  hints:['Qual parte do documento se repete sozinha em todas as páginas?'] }),
+C('w-c1', 'A arte cobre a página inteira e fica atrás do texto.'),
+H('<h2>Passo 2 · Conecte a planilha</h2><ol><li><b>Correspondências › Iniciar Mala Direta › Cartas</b>.</li><li><b>Selecionar Destinatários › Usar uma Lista Existente</b> e abra o seu <code>Certificados_SeuNome.xlsx</code>.</li><li>Escolha a tabela <b>Base$</b> e deixe marcado “A primeira linha de dados contém cabeçalhos de coluna”.</li><li><b>Editar Lista de Destinatários › Filtrar</b>: campo <b>Situacao</b>, <b>igual a</b>, <b>APROVADO</b>.</li></ol>'),
+Q({ id:'w2', tag:'2', k:'num', p:'Depois do filtro, quantos destinatários ficaram na lista?', ph:'Número', hints:['Esse número tem que bater com uma das respostas do Resumo.'] }),
+H('<h2>Passo 3 · Escreva o texto com os campos</h2><p>Desça com Enter até o espaço vazio da arte. Digite o texto abaixo e, onde aparece um campo azul, use <b>Inserir Campo de Mesclagem</b> e escolha o campo com o mesmo nome. Centralize e use uma fonte elegante (Georgia, Garamond ou Cambria, 14 a 16 pt).</p>' +
+  '<div class="cert">Certificamos que <span class="fld">«Aluno»</span> <b><span class="fld">«Nome_Maiusc»</span></b>, matrícula <span class="fld">«Matricula»</span>, concluiu com êxito o curso livre de <b><span class="fld">«Curso»</span></b>, oferecido pela Secretaria de Cultura do Eusébio, com carga horária de <span class="fld">«Carga_Horaria»</span> horas, no período de <span class="fld">«Inicio_Txt»</span> a <span class="fld">«Termino_Txt»</span>, obtendo média final <span class="fld">«Media_Txt»</span>, frequência de <span class="fld">«Freq_Txt»</span> e conceito <b><span class="fld">«Conceito»</span></b>.<br><br><div style="text-align:right">Eusébio (CE), 11 de dezembro de 2026.</div><br><div style="font-size:.8em;color:#556">Código de validação: <span class="fld">«Codigo»</span></div></div>' +
+  '<p style="font-size:.9rem;color:#556">O campo <span class="fld">«Aluno»</span> já traz “a aluna” ou “o aluno”, por isso ele vem logo depois de “que”, em letra minúscula.</p>' +
+  '<p>Clique em <b>Visualizar Resultados</b> e use as setas para passar pelos certificados. Confira se o texto cabe no espaço da arte.</p>'),
+Q({ id:'w3', tag:'3', k:'text', p:'Vá até o <b>3º</b> certificado. Qual nome aparece?', ph:'Nome como aparece', hints:['Confira se o filtro está ativo: o 3º certificado é do 3º aluno <b>aprovado</b>.'] }),
+Q({ id:'w4', tag:'4', k:'text', p:'No certificado da <b>Raquel</b>, o que aparece no lugar de <span class="fld">«Freq_Txt»</span>?', ph:'Como aparece no Word', hints:['Se apareceu um número com vírgula, você inseriu o campo errado. Qual campo traz a frequência já em texto?'] }),
+Q({ id:'w5', tag:'5', k:'text', p:'No certificado do <b>João Victor</b>, o que aparece no lugar de <span class="fld">«Inicio_Txt»</span>?', ph:'Como aparece no Word', hints:['Se apareceu uma data com barras, você usou o campo Inicio em vez de Inicio_Txt.'] }),
+H('<h2>Passo 4 · Gere os certificados</h2><ol><li>Se algo sair errado (número estranho, data em inglês), corrija <b>na planilha</b>, salve e volte ao Word.</li><li><b>Concluir e Mesclar › Editar Documentos Individuais › Todos</b>. O Word cria um documento novo com um certificado por página.</li><li>Salve esse documento como PDF: <b>Arquivo › Salvar como › PDF</b> → <code>Certificados_Turma.pdf</code>.</li><li>Salve também o modelo (o documento com os campos) como <code>Modelo_Certificado.docx</code>.</li></ol>'),
+Q({ id:'w6', tag:'6', k:'num', p:'Quantas páginas tem o documento final?', ph:'Número', hints:['Um certificado por página. Quantos alunos passaram pelo filtro?'] }),
+C('w-c2', 'Salvei <code>Modelo_Certificado.docx</code> e <code>Certificados_Turma.pdf</code>.')
+]},
+
+/* ---------------- CHEFÃO ---------------- */
+{ id:'boss', n:'★', icon:'👑', nome:'Chefão: declarações', curto:'Chefão', badge:'Vencedor(a) do Chefão', req:['f8'], bonus:true,
+  sub:'Desafio extra: um documento para quem não foi aprovado.',
+  items:[
+H('<div class="story">👑 Quem não foi aprovado também precisa de um documento. Crie um segundo modelo, <b>Declaração de Participação</b>, usando a mesma arte do Canva (troque o título por “DECLARAÇÃO”). Filtre <b>Situacao igual a REPROVADO</b>.</div>' +
+  '<div class="cert">Declaramos, para os devidos fins, que <span class="fld">«Aluno»</span> <b><span class="fld">«Nome_Maiusc»</span></b> participou do curso livre de <span class="fld">«Curso»</span>, no período de <span class="fld">«Inicio_Txt»</span> a <span class="fld">«Termino_Txt»</span>, com frequência de <span class="fld">«Freq_Txt»</span>.</div>'),
+Q({ id:'b1', tag:'1', k:'num', p:'Quantas declarações saíram?', ph:'Número', hints:['O número bate com alguma resposta do Resumo?'] }),
+Q({ id:'b2', tag:'2', k:'text', p:'Qual aluna recebeu declaração mesmo tendo média 9,0?', ph:'Nome completo', hints:['Se a média era boa, o que fez ela não ser aprovada?'] }),
+Q({ id:'b3', tag:'3', k:'text', p:'Na declaração do <b>Diego</b>, que frequência aparece?', ph:'Como aparece no Word', hints:['Use o campo de frequência em texto.'] }),
+C('b-c1', 'Salvei as declarações como <code>Declaracoes.pdf</code>.')
+]},
+
+/* ---------------- FIM ---------------- */
+{ id:'fim', n:'🏆', icon:'🏆', nome:'Conquista', curto:'Conquista', req:['f8'], items:[] }
+];
+
+/* ============ ESTADO ============ */
+var SAVE = 'missao-certificados-v1';
+function novo() { return { v:1, name:'', started:false, done:{}, hints:{}, tries:{}, checks:{}, cur:'f1', medals:{} }; }
+function load() { try { var s = JSON.parse(localStorage.getItem(SAVE)); if (s && s.v === 1) return s; } catch (e) {} return novo(); }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} }
+var S = load();
+
+function byId(id) { for (var i = 0; i < FASES.length; i++) if (FASES[i].id === id) return FASES[i]; }
+function inter(f) { return f.items.filter(function (i) { return i.q || i.c; }); }
+function itemDone(i) { return i.q ? !!S.done[i.q.id] : !!S.checks[i.c.id]; }
+function faseDone(f) { return f.items.length > 0 && inter(f).every(itemDone); }
+function unlocked(f) { return f.req.every(function (r) { return faseDone(byId(r)); }); }
+
+var XP_Q = 10, XP_HINT = 5, XP_CHECK = 2, XP_FASE = 20;
+var MAXXP = 0, TOTAL = 0;
+FASES.forEach(function (f) { inter(f).forEach(function (i) { MAXXP += i.q ? XP_Q : XP_CHECK; TOTAL++; }); if (f.items.length) MAXXP += XP_FASE; });
+function xp() {
+  var t = 0;
+  for (var k in S.done) t += S.done[k].xp;
+  for (var c in S.checks) if (S.checks[c]) t += XP_CHECK;
+  for (var m in S.medals) if (S.medals[m]) t += XP_FASE;
+  return t;
+}
+var NIVEIS = [[0, 'Estagiário(a)', '🧑‍💻'], [.12, 'Auxiliar de Secretaria', '📎'], [.3, 'Assistente', '🗂️'], [.5, 'Analista', '📊'], [.7, 'Especialista', '🚀'], [.9, 'Mestre da Mala Direta', '🏆']];
+function nivel(x) { var r = 0; for (var i = 0; i < NIVEIS.length; i++) if (x >= Math.round(NIVEIS[i][0] * MAXXP)) r = i; return r; }
+
+/* ============ CORREÇÃO ============ */
+function strip(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function aspas(s) { return String(s).replace(/[“”„‟″]/g, '"').replace(/[‘’]/g, "'"); }
+function normF(s) {
+  s = aspas(s).trim(); var o = '', q = false;
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (ch === '"') { q = !q; o += ch; continue; }
+    if (q) o += ch;
+    else if (/\s/.test(ch) || ch === '$') continue;
+    else o += ch.toUpperCase();
+  }
+  return o;
+}
+function normT(s) { return strip(aspas(s)).toLowerCase().replace(/["']/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, ''); }
+function normDim(s) { return normT(s).replace(/mm/g, '').replace(/\s*(x|×|\*|por)\s*/g, 'x').replace(/\s/g, ''); }
+function parseNum(s) {
+  s = String(s).trim().replace(/\s/g, ''); var pct = false;
+  if (/%$/.test(s)) { pct = true; s = s.slice(0, -1); }
+  if (!/^-?\d+([.,]\d+)?$/.test(s)) return null;
+  return { v: parseFloat(s.replace(',', '.')), pct: pct };
+}
+var EN = { SUM:'SOMA', AVERAGE:'MÉDIA', ROUND:'ARRED', VLOOKUP:'PROCV', IF:'SE', AND:'E', TEXT:'TEXTO', UPPER:'MAIÚSCULA', YEAR:'ANO', CONCATENATE:'CONCATENAR', COUNTIF:'CONT.SE', COUNTIFS:'CONT.SES', COUNTA:'CONT.VALORES', MAX:'MÁXIMO', MIN:'MÍNIMO', INDEX:'ÍNDICE', MATCH:'CORRESP' };
+function toPt(x) {
+  for (var k in EN) x = x.replace(new RegExp('(^|[^A-Z.])' + k.replace('.', '\\.') + '\\(', 'g'), '$1' + EN[k] + '(');
+  return x.replace(/(^|[;(=])FALSE(?=[;)])/g, '$1FALSO');
+}
+var FIX = [
+  { f:function (x) { return x.charAt(0) === '=' ? x : '=' + x; }, m:'Toda fórmula começa com o sinal de <b>=</b>.' },
+  { f:function (x) { return x.replace(/(\d)\.(\d)/g, '$1,$2'); }, m:'No Excel em português o número decimal usa <b>vírgula</b>: 0,75 (e não 0.75).' },
+  { f:function (x) { return x.replace(/,/g, ';'); }, m:'No Excel em português os pedaços da função são separados por <b>ponto e vírgula (;)</b>, não por vírgula.' },
+  { f:toPt, m:'Seu Excel está em <b>português</b>! Use os nomes das funções em português (SOMA, MÉDIA, SE, PROCV, FALSO…).' },
+  { f:strip, m:'Confira os <b>acentos</b>: no Excel em português algumas funções têm acento (MÉDIA, MAIÚSCULA), e o texto entre aspas aparece exatamente como você escreve.' },
+  { f:function (x) { return x.toUpperCase(); }, m:'Dentro das aspas, <b>maiúsculas e minúsculas</b> fazem diferença: o texto aparece exatamente como você escreve. Confira com o enunciado.' },
+  { f:function (x) { return x.replace(/"/g, ''); }, m:'Texto dentro de fórmula precisa ficar <b>entre aspas</b>, como em <code>"Ok"</code>.' }
+];
+function checkFormula(raw, k) {
+  var n = normF(raw);
+  if (!n) return { ok:false, m:'Digite a fórmula.' };
+  if (/\\"/.test(raw)) return { ok:false, m:'A barra com aspas (<code>\\"</code>) <b>não funciona</b> no Excel. Para escrever texto dentro do formato, junte pedaços com <b>&amp;</b> ou use aspas dobradas: <code>""de""</code>.' };
+  var cmp = k.ci ? function (x) { return x.toUpperCase(); } : function (x) { return x; };
+  var acc = k.acc.map(function (a) { return cmp(normF(a)); });
+  var me = cmp(n);
+  if (acc.indexOf(me) >= 0) return { ok:true };
+  var miss = k.miss || [];
+  for (var i = 0; i < miss.length; i++) if (cmp(normF(miss[i].f)) === me) return { ok:false, m:miss[i].m };
+  for (var j = 0; j < FIX.length; j++) {
+    var fx = FIX[j].f;
+    if (acc.map(fx).indexOf(fx(me)) >= 0) return { ok:false, m:'Quase! ' + FIX[j].m };
+  }
+  var all = function (x) { return FIX.reduce(function (s, fx) { return fx.f(s); }, x); };
+  if (acc.map(all).indexOf(all(me)) >= 0) return { ok:false, m:'Você está muito perto! Há mais de um detalhe de escrita. Confira: começa com <b>=</b>? Usou <b>;</b> entre as partes? Os <b>acentos</b>, as <b>aspas</b> e as <b>maiúsculas</b> estão como no enunciado?' };
+  if (me.charAt(0) !== '=') return { ok:false, m:'Toda fórmula começa com o sinal de <b>=</b>.' };
+  var ab = (me.match(/\(/g) || []).length, fe = (me.match(/\)/g) || []).length;
+  if (ab !== fe) return { ok:false, m:'Confira os <b>parênteses</b>: você abriu ' + ab + ' e fechou ' + fe + '. Cada ( precisa de um ).' };
+  return { ok:false, m:'Ainda não. Confira as <b>células</b> (letra e linha) e os <b>números</b> dentro da fórmula. Se travar, peça uma dica 💡.' };
+}
+function checkNum(raw, k, q) {
+  if (q && q.pct) k = Object.assign({ pct:true }, k);
+  var p = parseNum(raw);
+  if (!p) return { ok:false, m:'Digite só o número' + (k.pct ? ' (pode usar %, ex.: 50%).' : ' (use vírgula para decimais, ex.: 7,5).') };
+  var v = p.v;
+  if (k.pct && (p.pct || v > 1)) v = v / 100;
+  var tol = k.tol == null ? 0.0001 : k.tol;
+  if (Math.abs(v - k.v) <= tol) return { ok:true };
+  var miss = k.miss || [];
+  for (var i = 0; i < miss.length; i++) if (Math.abs(v - miss[i].v) <= (miss[i].tol == null ? 0.0001 : miss[i].tol)) return { ok:false, m:miss[i].m };
+  return { ok:false, m:'Não é esse valor. Confira na sua planilha a célula e a fórmula. Se precisar, peça uma dica 💡.' };
+}
+function checkText(raw, k) {
+  var nf = k.dims ? normDim : normT, me = nf(raw);
+  if (!me) return { ok:false, m:'Digite sua resposta.' };
+  if (k.acc.map(nf).indexOf(me) >= 0) return { ok:true };
+  var miss = k.miss || [];
+  for (var i = 0; i < miss.length; i++) if (nf(miss[i].a) === me) return { ok:false, m:miss[i].m };
+  return { ok:false, m:'Não é isso. Confira com calma na sua planilha (ou no Word) e tente de novo.' };
+}
+function checkDate(raw, k) {
+  var s = String(raw).trim();
+  if (/^\d{5}$/.test(s)) return { ok:false, m:'Esse número é a data “crua” do Excel! A fórmula está certa: falta formatar a coluna como <b>Data</b> (Página Inicial › Número › Data abreviada).' };
+  var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (!m) return { ok:false, m:'Escreva a data assim: dd/mm/aaaa.' };
+  var d = [+m[1], +m[2], +m[3] < 100 ? 2000 + +m[3] : +m[3]];
+  var eq = function (a) { return a[0] === d[0] && a[1] === d[1] && a[2] === d[2]; };
+  if (eq(k.d)) return { ok:true };
+  if (d[0] === k.d[1] && d[1] === k.d[0] && d[2] === k.d[2]) return { ok:false, m:'Parece que o dia e o mês estão trocados (formato americano). Escreva no formato brasileiro: dd/mm/aaaa.' };
+  var miss = k.miss || [];
+  for (var i = 0; i < miss.length; i++) if (eq(miss[i].d)) return { ok:false, m:miss[i].m };
+  return { ok:false, m:'Não é essa data. Confira a célula e a fórmula na sua planilha.' };
+}
+function check(q, val) {
+  var k = KEY[q.id];
+  if (!k) return { ok:false, m:'Gabarito indisponível para esta questão. Avise o professor.' };
+  if (k.t === 'formula') return checkFormula(val, k);
+  if (k.t === 'num') return checkNum(val, k, q);
+  if (k.t === 'text') return checkText(val, k);
+  if (k.t === 'date') return checkDate(val, k);
+  if (k.t === 'choice') return +val === k.c ? { ok:true } : { ok:false, m:(k.miss && k.miss[val]) || 'Não é essa. Leia de novo e pense no que você aprendeu.' };
+  return { ok:false, m:'?' };
+}
+
+/* ============ INTERFACE ============ */
+var stage = document.getElementById('stage');
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+
+function hud() {
+  var x = xp(), nv = nivel(x), prox = NIVEIS[nv + 1];
+  document.getElementById('hud-name').textContent = S.name || 'Jogador(a)';
+  document.getElementById('hud-level').textContent = 'Nível ' + (nv + 1) + ' · ' + NIVEIS[nv][1];
+  document.getElementById('hud-av').textContent = NIVEIS[nv][2];
+  document.getElementById('hud-xp').textContent = x + ' XP';
+  var ini = Math.round(NIVEIS[nv][0] * MAXXP), fim = prox ? Math.round(prox[0] * MAXXP) : MAXXP;
+  document.getElementById('hud-next').textContent = prox ? 'faltam ' + (fim - x) + ' XP para ' + prox[1] : 'nível máximo!';
+  document.getElementById('hud-bar').style.width = (fim > ini ? Math.min(100, (x - ini) / (fim - ini) * 100) : 100) + '%';
+  var feitos = 0; FASES.forEach(function (f) { inter(f).forEach(function (i) { if (itemDone(i)) feitos++; }); });
+  document.getElementById('hud-pct').textContent = Math.round(feitos / TOTAL * 100) + '%';
+  var map = document.getElementById('map');
+  map.innerHTML = FASES.map(function (f) {
+    var u = unlocked(f), d = faseDone(f), cls = (S.cur === f.id && S.started ? 'cur ' : '') + (d ? 'done ' : '') + (u ? '' : 'lock');
+    return '<button class="' + cls + '" data-f="' + f.id + '"' + (u ? '' : ' aria-disabled="true" title="Complete a fase anterior"') + '>' + (u ? (d ? '✅' : f.icon) : '🔒') + ' ' + f.curto + '</button>';
+  }).join('');
+  map.style.display = S.started ? '' : 'none';
+  var cur = map.querySelector('.cur'); if (cur && cur.scrollIntoView) { var l = cur.offsetLeft - map.clientWidth / 2 + cur.clientWidth / 2; map.scrollLeft = l; }
+}
+
+function renderQ(q) {
+  var d = S.done[q.id], k = KEY[q.id] || {};
+  if (d) {
+    var ans = q.k === 'choice' ? esc(q.opts[+d.ans]) : '<code>' + esc(d.ans) + '</code>';
+    return '<div class="q solved" id="q-' + q.id + '"><div class="qh"><span class="tag">' + q.tag + '</span><span class="pts">+' + d.xp + ' XP</span></div><div class="qp">' + q.p + '</div><div class="ans">✅ Sua resposta: ' + ans + '</div>' + (k.ok ? '<div class="why">' + k.ok + '</div>' : '') + '</div>';
+  }
+  var nh = S.hints[q.id] || 0, hs = q.hints || [];
+  var pts = nh > 0 || (q.k === 'choice' && S.tries[q.id]) ? XP_HINT : XP_Q;
+  var h = '<div class="q open" id="q-' + q.id + '" data-q="' + q.id + '"><div class="qh"><span class="tag">' + q.tag + '</span><span class="pts" data-pts>vale ' + pts + ' XP</span></div><div class="qp">' + q.p + '</div>';
+  if (q.k === 'choice') {
+    h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt" data-i="' + i + '">' + o + '</button>'; }).join('') + '</div>';
+  } else {
+    var mono = q.k === 'formula';
+    h += '<div class="row"><input class="inp' + (mono ? ' mono' : '') + '" type="text" inputmode="' + (q.k === 'num' ? 'decimal' : 'text') + '" placeholder="' + esc(q.ph || (mono ? '=...' : '')) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Sua resposta"><button class="btn" data-go>Conferir</button></div>';
+    if (mono) h += '<small style="color:#5a6472">Digite a fórmula como no Excel, começando com =.</small>';
+  }
+  h += '<div class="fb" aria-live="polite"></div>';
+  if (hs.length) {
+    h += '<div class="hints"><ol class="hlist">' + hs.slice(0, nh).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol>';
+    if (nh < hs.length) h += '<button class="hbtn" data-hint>💡 ' + (nh === 0 ? 'Pedir uma dica (a questão passa a valer ' + XP_HINT + ' XP)' : 'Mais uma dica (' + (nh + 1) + ' de ' + hs.length + ')') + '</button>';
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+function renderC(c) {
+  var d = !!S.checks[c.id];
+  return '<label class="chk' + (d ? ' done' : '') + '" id="c-' + c.id + '"><input type="checkbox" data-c="' + c.id + '"' + (d ? ' checked disabled' : '') + '><span>' + c.t + (d ? '' : ' <small style="color:#8a6d00;font-weight:700">+' + XP_CHECK + ' XP</small>') + '</span></label>';
+}
+
+function renderStart() {
+  stage.innerHTML = '<div class="start"><div class="hero">🎓📊🎨📝</div><h1>Missão Certificados</h1><p style="max-width:640px;margin:auto">Informática Básica · Secretaria de Cultura do Eusébio · Prof. Adauto</p></div>' +
+    '<div class="story">📣 O semestre está acabando e a Secretaria de Cultura precisa entregar os <b>certificados de conclusão</b> dos cursos livres. Você foi chamado(a) para automatizar o trabalho: montar a base de dados no <b>Excel</b>, criar a arte no <b>Canva</b> e gerar todos os certificados de uma vez no <b>Word</b>, com a <b>mala direta</b>.</div>' +
+    '<div class="rules box"><b>🎮 Como funciona</b><ul><li>A missão tem <b>8 fases</b> e um <b>chefão</b> bônus. Cada fase libera a próxima.</li><li>Dentro da fase, cada desafio só aparece quando você <b>acerta o anterior</b>. Vá reunindo respostas!</li><li>Nas primeiras fases, cada exercício começa com um <b>exemplo resolvido (A)</b>. Depois você resolve o <b>B</b> e o <b>C</b>. Nas <b>🎯 missões</b> você aplica tudo na sua planilha, por conta própria.</li><li>Cada acerto vale <b>' + XP_Q + ' XP</b>. Se pedir uma <b>dica 💡</b>, a questão vale <b>' + XP_HINT + ' XP</b>. Errar não tira pontos: tente de novo!</li><li>Ao terminar uma fase, você ganha uma <b>medalha</b> e +' + XP_FASE + ' XP.</li></ul></div>' +
+    '<div class="start"><label for="nome"><b>Como seu nome vai aparecer no certificado de conquista?</b></label><br><input id="nome" class="inp" style="margin:10px 0" maxlength="60" placeholder="Seu nome" value="' + esc(S.name) + '"><br><button class="btn big" id="go">▶ Começar a missão</button></div>';
+  var nome = document.getElementById('nome');
+  function go() { S.name = nome.value.trim(); S.started = true; save(); render(); window.scrollTo(0, 0); }
+  document.getElementById('go').onclick = go;
+  nome.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+}
+
+function renderFim() {
+  var x = xp(), nv = nivel(x), data = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+  var med = FASES.filter(function (f) { return f.badge; }).map(function (f) { return '<span class="badge' + (faseDone(f) ? '' : ' off') + '">' + f.icon + ' ' + f.badge + '</span>'; }).join('');
+  stage.innerHTML = '<div class="fase-head"><div class="ico">🏆</div><div><div class="kicker">Missão cumprida</div><h1>Parabéns' + (S.name ? ', ' + esc(S.name.split(' ')[0]) : '') + '!</h1><p>Você automatizou os certificados da turma inteira.</p></div></div>' +
+    '<div class="trophy"><div style="font-size:2.6rem">🏆</div><h2>CERTIFICADO DE CONQUISTA</h2><p>Certificamos que</p><div class="nm">' + esc(S.name || 'Jogador(a)') + '</div><p>completou a <b>Missão Certificados</b> de Excel, Canva e Word, alcançando <b>' + x + ' XP</b> e o nível <b>' + NIVEIS[nv][1] + '</b>.</p><div class="badges">' + med + '</div><p style="font-size:.9rem">Eusébio (CE), ' + data + '.</p></div>' +
+    '<p class="noprint" style="text-align:center"><button class="btn" onclick="window.print()">🖨️ Imprimir ou salvar em PDF</button>' + (faseDone(byId('boss')) ? '' : ' <button class="btn sec" data-goto="boss">👑 Enfrentar o chefão</button>') + '</p>' +
+    '<h2>📦 O que entregar</h2><ul class="check"><li><code>Certificados_SeuNome.xlsx</code> com as abas Base, Cursos e Resumo</li><li><code>fundo_certificado.png</code> (arte do Canva)</li><li><code>Modelo_Certificado.docx</code> (com os campos de mesclagem)</li><li><code>Certificados_Turma.pdf</code> (os certificados gerados)</li><li>Chefão: <code>Declaracoes.pdf</code></li><li>A imagem ou o PDF deste certificado de conquista</li></ul>' +
+    '<h2>📋 Como será avaliado</h2><div class="cards"><div class="card"><h4>Excel (4 pts)</h4>PROCV, média, frequência, SE/E corretos; colunas de texto funcionando; Resumo com fórmulas.</div><div class="card"><h4>Canva (2 pts)</h4>Tamanho A4 deitado, arte limpa, espaço central livre, PNG em boa qualidade.</div><div class="card"><h4>Word (4 pts)</h4>Fundo bem posicionado, todos os campos inseridos, filtro de aprovados, PDF final sem erros.</div></div>';
+}
+
+function renderFase(f) {
+  var h = '<div class="fase-head"><div class="ico">' + f.icon + '</div><div><div class="kicker">' + (f.bonus ? 'Fase bônus' : 'Fase ' + f.n + ' de 8') + (S.medals[f.id] ? ' · medalha conquistada ✅' : '') + '</div><h1>' + f.nome + '</h1><p>' + f.sub + '</p></div></div>';
+  var bloq = false, falta = 0;
+  f.items.forEach(function (it) {
+    if (bloq) { if (it.q || it.c) falta++; return; }
+    if (it.h) h += '<div class="blk">' + it.h + '</div>';
+    else if (it.q) { h += renderQ(it.q); if (!S.done[it.q.id]) bloq = true; }
+    else if (it.c) { h += renderC(it.c); if (!S.checks[it.c.id]) bloq = true; }
+  });
+  if (bloq && falta) h += '<div class="locked">🔒 Ainda faltam <b>' + falta + '</b> ' + (falta > 1 ? 'etapas' : 'etapa') + ' nesta fase.<br>Resolva a de cima para liberar a próxima.</div>';
+  if (!bloq) {
+    var prox = proxima(f);
+    h += '<div class="endcard"><div class="medal">' + f.icon + '</div><b>Fase concluída!</b> Medalha: <b>' + f.badge + '</b>' + (prox ? '<p><button class="btn big" data-goto="' + prox.id + '">' + prox.icon + ' Ir para: ' + prox.nome + ' →</button></p>' : '') + '</div>';
+  }
+  stage.innerHTML = h;
+}
+function proxima(f) {
+  var ordem = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'fim'];
+  var i = ordem.indexOf(f.id);
+  if (f.id === 'boss') return byId('fim');
+  return i >= 0 && i < ordem.length - 1 ? byId(ordem[i + 1]) : null;
+}
+
+function render() {
+  hud();
+  if (!S.started) return renderStart();
+  var f = byId(S.cur);
+  if (!f || !unlocked(f)) { f = byId('f1'); S.cur = 'f1'; }
+  if (f.id === 'fim') renderFim(); else renderFase(f);
+  hud();
+}
+
+function irPara(id) { var f = byId(id); if (!f || !unlocked(f)) { toast('🔒 Complete a fase anterior primeiro.'); return; } S.cur = id; save(); render(); window.scrollTo(0, 0); }
+
+function focoProximo() {
+  var el = stage.querySelector('.q.open, .chk:not(.done)');
+  if (!el) el = stage.querySelector('.endcard');
+  if (el) { el.scrollIntoView({ behavior:'smooth', block:'center' }); var i = el.querySelector('.inp'); if (i) setTimeout(function () { try { i.focus({ preventScroll:true }); } catch (e) { i.focus(); } }, 350); }
+}
+
+function concluiuFase(f) {
+  if (faseDone(f) && !S.medals[f.id]) {
+    S.medals[f.id] = true; save();
+    confete();
+    var prox = proxima(f);
+    var mb = document.getElementById('mbox');
+    mb.innerHTML = '<div class="medal">' + f.icon + '</div><h2 style="margin:.2em 0">Fase concluída!</h2><p>Você ganhou a medalha<br><b style="font-size:1.15rem">' + f.badge + '</b><br>e mais <b>+' + XP_FASE + ' XP</b> de bônus.</p>' +
+      (prox ? '<button class="btn big" data-goto="' + prox.id + '">' + prox.icon + ' ' + prox.nome + ' →</button><br>' : '') + '<button class="btn sec" style="margin-top:8px" data-close>Ficar nesta fase</button>';
+    document.getElementById('modal').hidden = false;
+    var b = mb.querySelector('.btn'); if (b) b.focus();
+    return true;
+  }
+  return false;
+}
+function fecharModal() { document.getElementById('modal').hidden = true; }
+
+function acertou(q, ans) {
+  var nh = S.hints[q.id] || 0;
+  var pts = nh > 0 || (q.k === 'choice' && S.tries[q.id]) ? XP_HINT : XP_Q;
+  S.done[q.id] = { xp: pts, ans: String(ans) };
+  save();
+  toast('✅ Acertou! +' + pts + ' XP');
+  var f = byId(S.cur);
+  render();
+  if (!concluiuFase(f)) focoProximo(); else { var e = stage.querySelector('#q-' + q.id); if (e) e.scrollIntoView({ block:'center' }); }
+}
+function errou(card, m) {
+  var fb = card.querySelector('.fb');
+  fb.className = 'fb bad'; fb.innerHTML = '❌ ' + m;
+  card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+}
+
+function findQ(id) { for (var i = 0; i < FASES.length; i++) for (var j = 0; j < FASES[i].items.length; j++) { var it = FASES[i].items[j]; if (it.q && it.q.id === id) return it.q; } }
+
+stage.addEventListener('click', function (e) {
+  var t = e.target.closest('button, input[type=checkbox]');
+  if (!t) return;
+  if (t.dataset.goto) return irPara(t.dataset.goto);
+  if (t.classList.contains('cp')) return copiar(t);
+  var card = t.closest('[data-q]');
+  if (t.dataset.c !== undefined && t.type === 'checkbox') {
+    if (!t.checked) return;
+    S.checks[t.dataset.c] = true; save(); toast('✔ Etapa concluída! +' + XP_CHECK + ' XP');
+    var f = byId(S.cur); render(); if (!concluiuFase(f)) focoProximo();
+    return;
+  }
+  if (!card) return;
+  var q = findQ(card.dataset.q);
+  if (t.hasAttribute('data-hint')) {
+    S.hints[q.id] = (S.hints[q.id] || 0) + 1; save();
+    var inp = card.querySelector('.inp'), val = inp ? inp.value : '';
+    var tmp = document.createElement('div'); tmp.innerHTML = renderQ(q); var novoCard = tmp.firstChild;
+    card.replaceWith(novoCard);
+    var ni = novoCard.querySelector('.inp'); if (ni) { ni.value = val; ni.focus(); }
+    return;
+  }
+  if (t.classList.contains('opt')) {
+    var r = check(q, t.dataset.i);
+    if (r.ok) return acertou(q, t.dataset.i);
+    S.tries[q.id] = (S.tries[q.id] || 0) + 1; save();
+    t.classList.add('wrong'); t.disabled = true;
+    card.querySelector('[data-pts]').textContent = 'vale ' + XP_HINT + ' XP';
+    return errou(card, r.m);
+  }
+  if (t.hasAttribute('data-go')) return enviar(card, q);
+});
+stage.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && e.target.classList.contains('inp')) { var card = e.target.closest('[data-q]'); if (card) { e.preventDefault(); enviar(card, findQ(card.dataset.q)); } }
+});
+function enviar(card, q) {
+  var inp = card.querySelector('.inp'), v = inp.value;
+  if (!v.trim()) { errou(card, 'Escreva sua resposta antes de conferir.'); return; }
+  var r = check(q, v);
+  if (r.ok) acertou(q, v.trim());
+  else { S.tries[q.id] = (S.tries[q.id] || 0) + 1; save(); errou(card, r.m + (S.tries[q.id] >= 3 && !(S.hints[q.id] >= (q.hints || []).length) && (q.hints || []).length ? '<br><small>Já foram ' + S.tries[q.id] + ' tentativas. Que tal uma dica? 💡</small>' : '')); inp.select(); }
+}
+
+document.getElementById('map').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) irPara(b.dataset.f); });
+document.getElementById('modal').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (e.target.id === 'modal' || (b && b.hasAttribute('data-close'))) { fecharModal(); focoProximo(); return; }
+  if (b && b.dataset.goto) { fecharModal(); irPara(b.dataset.goto); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('modal').hidden) fecharModal(); });
+document.getElementById('reset').onclick = function () {
+  if (confirm('Apagar todo o seu progresso e recomeçar do zero?')) { S = novo(); save(); render(); window.scrollTo(0, 0); }
+};
+
+var tt;
+function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 2200); }
+function confete() {
+  var em = ['🎉', '⭐', '✨', '🟦', '🟨', '🟩', '🏅'];
+  for (var i = 0; i < 36; i++) {
+    var s = document.createElement('span'); s.className = 'confetti'; s.textContent = em[i % em.length];
+    s.style.left = Math.random() * 100 + 'vw'; s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; s.style.animationDelay = (Math.random() * .4) + 's';
+    document.body.appendChild(s); setTimeout(function (x) { return function () { x.remove(); }; }(s), 3800);
+  }
+}
+function copiar(b) {
+  var txt = document.getElementById('t-' + b.dataset.src).value, orig = b.textContent;
+  function ok() { b.textContent = '✅ Copiado! Agora cole no Excel (Ctrl+V)'; setTimeout(function () { b.textContent = orig; }, 2500); }
+  function fallback() {
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { alert('Selecione a tabela e copie com Ctrl+C.'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, fallback); else fallback();
+}
+
+render();
+</script>
+</body>
+</html>
